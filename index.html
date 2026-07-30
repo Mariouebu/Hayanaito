@@ -1,0 +1,3224 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HAYANAITO 3D Mini - Account & Admin Panel Edition</title>
+    <!-- Tailwind CSS for UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js for 3D Engine -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            user-select: none;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            background-color: #0b0e14;
+        }
+        .HAYANAITO-font {
+            font-family: 'Luckiest Guy', cursive;
+            text-shadow: 3px 3px 0px #000, -1px -1px 0px #000, 1px -1px 0px #000, -1px 1px 0px #000, 1px 1px 0px #000;
+        }
+        .HAYANAITO-stroke {
+            text-shadow: 2px 2px 0px #000;
+        }
+        .slanted-btn {
+            clip-path: polygon(6% 0%, 100% 0%, 94% 100%, 0% 100%);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.3s ease-out forwards;
+        }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spinSlow 12s linear infinite;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@skyway-sdk/room/dist/skyway_room-latest.js"></script>
+</head>
+<body class="w-full h-screen relative text-white">
+
+    <div id="auth-screen" class="absolute inset-0 bg-gradient-to-br from-[#0c0f1d] via-[#1a1435] to-[#0a1027] z-50 flex flex-col justify-center items-center p-6">
+        <div class="w-full max-w-md bg-black/50 border-2 border-purple-500/30 p-8 rounded-3xl backdrop-blur-lg shadow-2xl space-y-6">
+            <div class="text-center">
+                <h1 class="HAYANAITO-font text-5xl text-yellow-400 tracking-wider">HAYANAITO</h1>
+                <p class="text-cyan-300 font-bold tracking-widest text-xs uppercase mt-1">make haya</p>
+            </div>
+
+            <!-- Tabs: Login / Register -->
+            <div class="flex bg-white/5 rounded-xl p-1 border border-white/10">
+                <button id="tab-login-btn" onclick="switchAuthTab('login')" class="w-1/2 py-2 rounded-lg text-sm font-black transition bg-purple-600 text-white">ログイン</button>
+                <button id="tab-register-btn" onclick="switchAuthTab('register')" class="w-1/2 py-2 rounded-lg text-sm font-black transition text-gray-400 hover:text-white">アカウント作成</button>
+            </div>
+
+            <!-- Login Form -->
+            <div id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">ユーザーID</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500"><i class="fa-solid fa-user"></i></span>
+                        <input type="text" id="login-username" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-cyan-400 text-sm" placeholder="IDを入力してください">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">パスワード</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500"><i class="fa-solid fa-lock"></i></span>
+                        <input type="password" id="login-password" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-cyan-400 text-sm" placeholder="パスワードを入力してください">
+                    </div>
+                </div>
+                <button onclick="handleLogin()" class="w-full slanted-btn py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 rounded-xl font-black text-white text-lg tracking-wide transition shadow-lg shadow-cyan-500/20">
+                    バトルバスに乗車する <i class="fa-solid fa-plane-departure ml-1.5"></i>
+                </button>
+            </div>
+
+            <!-- Register Form (Hidden by default) -->
+            <div id="register-form" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">新規ユーザーID</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500"><i class="fa-solid fa-user-plus"></i></span>
+                        <input type="text" id="reg-username" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-cyan-400 text-sm" placeholder="ご希望のIDを入力">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">パスワード</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500"><i class="fa-solid fa-lock"></i></span>
+                        <input type="password" id="reg-password" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-cyan-400 text-sm" placeholder="安全なパスワードを入力">
+                    </div>
+                </div>
+                <button onclick="handleRegister()" class="w-full slanted-btn py-3.5 bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-400 hover:to-pink-500 rounded-xl font-black text-white text-lg tracking-wide transition shadow-lg shadow-purple-500/20">
+                    新しい部隊を登録する <i class="fa-solid fa-address-card ml-1.5"></i>
+                </button>
+            </div>
+
+            <!-- Fast-access Options -->
+            <div class="border-t border-white/10 pt-4 flex justify-between text-xs text-gray-400">
+                <button onclick="guestLogin()" class="hover:text-cyan-400 transition flex items-center space-x-1">
+                    <i class="fa-solid fa-user-secret"></i> <span>ゲストで即出撃</span>
+                </button>
+                <div class="text-gray-600">|</div>
+                <button onclick="adminFastPass()" class="hover:text-yellow-400 transition flex items-center space-x-1">
+                    <i class="fa-solid fa-screwdriver-wrench"></i> <span>管理者デモ (admin)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="lobby-screen" class="absolute inset-0 bg-gradient-to-br from-indigo-990 via-purple-950 to-blue-950 z-40 hidden flex-col justify-between p-6 text-white transition-opacity duration-300">
+        <!-- Header -->
+        <div class="flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <span class="fortnite-font text-5xl text-yellow-400 tracking-wider">FORTNITE</span>
+                <span class="bg-yellow-500 text-black px-2 py-0.5 rounded font-black text-[10px] uppercase transform -rotate-3">3D HUB</span>
+            </div>
+            <!-- ロビー画面のメニュー内に追加するボタン -->
+<div class="lobby-menu">
+    <!-- 既存のボタン（例：クイックマッチなど） -->
+    <button onclick="openTournamentModal()" class="btn-tournament">大会に参加する</button>
+</div>
+
+<!-- 大会コード入力用モーダル（初期状態は非表示） -->
+<div id="tournamentModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <h3>大会参加</h3>
+        <p>主催者から受け取った大会コードを入力してください。</p>
+        <input type="text" id="tournamentCodeInput" placeholder="例: TOURNAMENT-2026" maxlength="20">
+        <div class="modal-actions">
+            <button onclick="joinTournament()">参加する</button>
+            <button onclick="closeTournamentModal()">キャンセル</button>
+        </div>
+    </div>
+</div>
+            
+            <div class="flex items-center space-x-3">
+                <!-- Admin screen portal (Visible to admins or custom testing) -->
+                <button id="admin-portal-btn" onclick="openAdminPanel()" class="slanted-btn bg-yellow-500 hover:bg-yellow-400 text-black font-black text-xs px-5 py-2.5 rounded-lg shadow-lg flex items-center space-x-1.5 transition transform hover:scale-105 active:scale-95">
+                    <i class="fa-solid fa-screwdriver-wrench text-sm animate-pulse"></i> <span>管理画面を開く</span>
+                </button>
+                <button onclick="openShop()" class="slanted-btn bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 font-black text-white text-xs px-5 py-2.5 rounded-lg shadow-lg flex items-center space-x-1.5 transition transform hover:scale-105 active:scale-95">
+                    <i class="fa-solid fa-cart-shopping text-sm animate-pulse"></i> <span>アイテムショップ</span>
+                </button>
+                <div class="flex items-center space-x-2 bg-black/40 px-4 py-2 rounded-full border border-white/10 text-xs">
+                    <span id="lobby-vbucks" class="text-yellow-400 font-black"><i class="fa-solid fa-coins mr-1"></i> 2,500 V-Bucks</span>
+                </div>
+                <button onclick="logout()" class="bg-red-600/30 hover:bg-red-600 border border-red-500/40 text-white rounded-full p-2 h-9 w-9 flex items-center justify-center transition" title="ログアウト">
+                    <i class="fa-solid fa-power-off text-sm"></i>
+                </button>
+            </div>
+        </div>
+        <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ゲーム開始画面</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+    </script>
+</body>
+
+
+        <!-- Main Body Grid: Profile & Statistics Panel (Left) & Lobby Ready Panel (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 my-4 flex-grow items-stretch">
+            
+            <!-- Left Side: Player Statistics & History Panel -->
+            <div class="lg:col-span-4 bg-black/40 backdrop-blur-md p-5 rounded-2xl border border-white/10 flex flex-col justify-between overflow-hidden">
+                <div>
+                    <div class="flex items-center space-x-3 border-b border-white/10 pb-3 mb-4">
+                        <div class="w-10 h-10 bg-cyan-500 rounded-xl flex items-center justify-center border-2 border-white/20">
+                            <i class="fa-solid fa-medal text-lg text-black"></i>
+                        </div>
+                        <div>
+                            <h3 id="profile-name" class="font-black text-lg text-cyan-300 leading-none">Jonesy</h3>
+                            <span class="text-[10px] text-gray-400 tracking-widest uppercase">バトルレジェンド履歴</span>
+                        </div>
+                    </div>
+
+                    <!-- Statistics Matrix -->
+                    <div class="grid grid-cols-3 gap-2.5 mb-4">
+                        <div class="bg-white/5 p-2 rounded-xl text-center border border-white/5">
+                            <span class="text-[10px] text-gray-400 block mb-0.5">対戦数</span>
+                            <span id="stat-matches" class="text-xl font-black text-white">0</span>
+                        </div>
+                        <div class="bg-white/5 p-2 rounded-xl text-center border border-white/5">
+                            <span class="text-[10px] text-gray-400 block mb-0.5">キル数</span>
+                            <span id="stat-kills" class="text-xl font-black text-red-400">0</span>
+                        </div>
+                        <div class="bg-white/5 p-2 rounded-xl text-center border border-white/5">
+                            <span class="text-[10px] text-gray-400 block mb-0.5">最高位</span>
+                            <span id="stat-best-rank" class="text-xl font-black text-yellow-400">#--</span>
+                        </div>
+                    </div>
+
+                    <!-- Match History list -->
+                    <span class="text-xs text-cyan-300 font-bold block mb-2"><i class="fa-solid fa-list-check mr-1.5"></i>最近の戦闘ログ:</span>
+                    <div id="match-history-container" class="space-y-1.5 max-h-[160px] overflow-y-auto no-scrollbar text-xs text-gray-300">
+                        <div class="text-center text-gray-500 py-4 italic">戦闘記録がまだありません</div>
+                    </div>
+                </div>
+
+
+                <!-- Custom Map Indicator -->
+                <div class="bg-gradient-to-r from-purple-950/40 to-blue-950/40 border border-purple-500/20 p-3 rounded-xl mt-3 text-xs">
+                    <span class="text-[10px] text-purple-300 font-black tracking-widest block mb-0.5"><i class="fa-solid fa-map"></i> 現在のマップ設定</span>
+                    <span id="selected-map-name" class="font-bold text-white text-sm">Grassland (標準仕様)</span>
+                    <p id="selected-map-desc" class="text-[10px] text-gray-400 mt-1">地面: 緑 / 嵐縮小速度: 0.15</p>
+                </div>
+            </div>
+
+            <!-- Center/Right Side: Character Customize & Ready -->
+            <div class="lg:col-span-8 bg-black/20 backdrop-blur-sm p-6 rounded-2xl border border-white/5 flex flex-col justify-between items-center text-center">
+                
+                <div class="w-full flex flex-col md:flex-row justify-between items-center gap-4 border-b border-white/5 pb-4 mb-2">
+                    <!-- Left inner: Skins Customizer -->
+                    <div class="text-left w-full md:w-auto">
+                        <span class="text-xs text-cyan-300 font-bold uppercase tracking-wider block mb-2"><i class="fa-solid fa-shirt mr-1"></i>スキン変更</span>
+                        <div id="skins-grid-container" class="flex flex-wrap gap-2.5">
+                            <button onclick="setPlayerSkin('#f59e0b', 'Jonesy', this)" class="skin-btn w-11 h-11 bg-amber-500 rounded-xl hover:scale-105 transition border-2 border-yellow-300 shadow-md"></button>
+                            <button onclick="setPlayerSkin('#ef4444', 'Ruby', this)" class="skin-btn w-11 h-11 bg-red-500 rounded-xl hover:scale-105 transition border-2 border-transparent"></button>
+                            <button onclick="setPlayerSkin('#3b82f6', 'Ninja', this)" class="skin-btn w-11 h-11 bg-blue-500 rounded-xl hover:scale-105 transition border-2 border-transparent"></button>
+                            <button onclick="setPlayerSkin('#10b981', 'Wildcat', this)" class="skin-btn w-11 h-11 bg-emerald-500 rounded-xl hover:scale-105 transition border-2 border-transparent"></button>
+                        </div>
+                    </div>
+                    
+                    <!-- Right inner: Active Perks -->
+                    <div class="text-right w-full md:w-auto">
+                        <span class="text-xs text-yellow-400 font-bold uppercase tracking-wider block mb-2"><i class="fa-solid fa-award mr-1"></i>アクティブパーク</span>
+                        <div id="active-perks-container" class="flex gap-2 text-[10px] font-black text-gray-400">
+                            <span id="perk-badge-walls" class="bg-white/5 border border-white/10 px-3 py-1.5 rounded-xl flex items-center gap-1"><i class="fa-solid fa-shield"></i> 超強化建築</span>
+                            <span id="perk-badge-shield" class="bg-white/5 border border-white/10 px-3 py-1.5 rounded-xl flex items-center gap-1"><i class="fa-solid fa-wine-bottle"></i> 初期シールド</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PLAY BUTTON CONTAINER -->
+                <div class="my-6">
+                    <h2 class="fortnite-font text-6xl md:text-8xl text-yellow-400 tracking-wider animate-bounce select-none">SOLO</h2>
+                    <p class="text-cyan-200 uppercase font-black tracking-widest text-xs mt-1">Battle Royale Simulator 3D</p>
+                    
+                    <button id="btn-play" class="slanted-btn bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 hover:from-yellow-300 hover:to-orange-400 font-black text-black text-3xl px-14 py-5 rounded-lg shadow-2xl transform hover:scale-105 active:scale-95 transition-all duration-150 border-y-4 border-yellow-200 mt-6">
+                        READY UP <i class="fa-solid fa-play ml-2"></i>
+                    </button>
+                </div>
+
+                <!-- Quick Help Controls info -->
+                <div class="w-full bg-black/40 border border-white/5 p-3 rounded-xl flex justify-around text-left text-[11px] text-gray-400 gap-4">
+                    <div><span class="text-white font-bold bg-white/10 px-1 rounded">WASD</span> 移動 / <span class="text-white font-bold bg-white/10 px-1 rounded">SPACE</span> ジャンプ</div>
+                    <div><span class="text-white font-bold bg-white/10 px-1 rounded">1 ~ 5</span> 武器 & 回復ポーション</div>
+                    <div><span class="text-white font-bold bg-white/10 px-1 rounded">Q, E, F</span> 建築 (壁 / 階段 / 床)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center text-xs text-white/30">
+            &copy; 2026 FORTNITE 3D Web Mini Simulator. This is an advanced system prototype with Custom Map Admin panel.
+        </div>
+    </div>
+
+    <div id="admin-screen" class="absolute inset-0 bg-gradient-to-br from-[#0c0d16] to-[#121626] z-50 hidden flex-col justify-between p-6 overflow-y-auto">
+        <!-- Header -->
+        <div class="flex justify-between items-center border-b border-white/10 pb-4">
+            <div class="flex items-center space-x-3">
+                <span class="fortnite-font text-4xl text-yellow-400 tracking-wider"><i class="fa-solid fa-screwdriver-wrench mr-2"></i>ADMIN PANEL</span>
+                <span class="bg-red-600 text-white px-2.5 py-1 rounded font-black text-xs uppercase animate-pulse">SYSTEM CONTROL</span>
+            </div>
+            <button onclick="closeAdminPanel()" class="bg-gray-700 hover:bg-gray-600 text-white px-6 py-2.5 rounded-xl font-bold transition flex items-center space-x-1.5 active:scale-95 shadow-md text-sm">
+                <i class="fa-solid fa-house"></i> <span>ロビーに戻る</span>
+            </button>
+        </div>
+
+        <!-- Admin Control Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 my-6 flex-grow overflow-y-auto pr-1">
+            
+            <!-- Tab Column Left: Config Map Settings -->
+            <div class="lg:col-span-4 bg-black/40 border border-white/10 p-5 rounded-2xl flex flex-col justify-between">
+                <div>
+                    <h3 class="fortnite-font text-xl text-cyan-300 border-b border-white/5 pb-2 mb-4"><i class="fa-solid fa-map-location-dot mr-1.5"></i>1. 新カスタムマップ設定</h3>
+                    
+                    <div class="space-y-4 text-xs">
+                        <div>
+                            <label class="block text-gray-400 font-bold mb-1 uppercase tracking-wider">マップ名</label>
+                            <input type="text" id="admin-map-name" class="w-full bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-white text-xs focus:outline-none focus:border-cyan-400" value="Desert Canyon">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-gray-400 font-bold mb-1 uppercase tracking-wider">地面色① (Hex)</label>
+                                <input type="color" id="admin-map-color1" class="w-full h-8 bg-transparent cursor-pointer border-0 rounded" value="#facc15">
+                            </div>
+                            <div>
+                                <label class="block text-gray-400 font-bold mb-1 uppercase tracking-wider">地面色② (Hex)</label>
+                                <input type="color" id="admin-map-color2" class="w-full h-8 bg-transparent cursor-pointer border-0 rounded" value="#d97706">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-gray-400 font-bold mb-1 uppercase tracking-wider">霧の色 (Fog Hex)</label>
+                                <input type="color" id="admin-map-fog" class="w-full h-8 bg-transparent cursor-pointer border-0 rounded" value="#fef08a">
+                            </div>
+                            <div>
+                                <label class="block text-gray-400 font-bold mb-1 uppercase tracking-wider">空の色 (Sky Hex)</label>
+                                <input type="color" id="admin-map-sky" class="w-full h-8 bg-transparent cursor-pointer border-0 rounded" value="#fef08a">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-gray-400 font-bold mb-1">木の生成数</label>
+                                <input type="number" id="admin-map-trees" class="w-full bg-white/5 border border-white/10 rounded-xl py-1.5 px-2 text-white" value="70">
+                            </div>
+                            <div>
+                                <label class="block text-gray-400 font-bold mb-1">宝箱出現数</label>
+                                <input type="number" id="admin-map-chests" class="w-full bg-white/5 border border-white/10 rounded-xl py-1.5 px-2 text-white" value="20">
+                            </div>
+                            <div>
+                                <label class="block text-gray-400 font-bold mb-1">対戦ボット数</label>
+                                <input type="number" id="admin-map-bots" class="w-full bg-white/5 border border-white/10 rounded-xl py-1.5 px-2 text-white" value="14" max="25">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 font-bold mb-1">ストーム縮小スピード (0.05 ~ 0.5)</label>
+                            <input type="range" id="admin-map-storm" class="w-full accent-cyan-400" min="0.05" max="0.5" step="0.05" value="0.15">
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="applyAdminMap()" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 rounded-xl font-black text-black text-xs transition uppercase tracking-wider mt-4">
+                    マップパラメータをロードする <i class="fa-solid fa-cloud-arrow-down ml-1"></i>
+                </button>
+            </div>
+
+            <!-- Tab Column Center: Skin Creation Configurator -->
+            <div class="lg:col-span-4 bg-black/40 border border-white/10 p-5 rounded-2xl flex flex-col justify-between">
+                <div>
+                    <h3 class="fortnite-font text-xl text-purple-400 border-b border-white/5 pb-2 mb-4"><i class="fa-solid fa-palette mr-1.5"></i>2. 新スキンクリエイター</h3>
+                    
+                    <div class="space-y-4 text-xs">
+                        <div>
+                            <label class="block text-gray-400 font-bold mb-1 uppercase tracking-wider">スキン名称</label>
+                            <input type="text" id="admin-skin-name" class="w-full bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-white text-xs focus:outline-none focus:border-cyan-400" placeholder="例: Galaxy Neo">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 font-bold mb-1 uppercase tracking-wider">スキンカラー（メイン）</label>
+                            <input type="color" id="admin-skin-color" class="w-full h-8 bg-transparent cursor-pointer border-0 rounded" value="#a855f7">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 font-bold mb-1 uppercase tracking-wider">レアリティ</label>
+                            <select id="admin-skin-rarity" class="w-full bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-white">
+                                <option value="LEGENDARY">LEGENDARY (レジェンダリー)</option>
+                                <option value="EPIC">EPIC (エピック)</option>
+                                <option value="RARE" selected>RARE (レア)</option>
+                                <option value="COMMON">COMMON (コモン)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 font-bold mb-1 uppercase tracking-wider">販売 V-Bucks価格</label>
+                            <input type="number" id="admin-skin-cost" class="w-full bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-white" value="1200">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 font-bold mb-1 uppercase tracking-wider">スキンの説明文</label>
+                            <textarea id="admin-skin-desc" class="w-full bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-white text-xs h-16 resize-none focus:outline-none" placeholder="ショップに掲載される魅力的な解説を記入してください"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="publishAdminSkin()" class="w-full py-3 bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-400 hover:to-pink-500 rounded-xl font-black text-white text-xs transition uppercase tracking-wider mt-4">
+                    ショップに新スキンを緊急入荷 <i class="fa-solid fa-paper-plane ml-1"></i>
+                </button>
+            </div>
+
+            <!-- Tab Column Right: Database, Logs, Account Auditor -->
+            <div class="lg:col-span-4 bg-black/40 border border-white/10 p-5 rounded-2xl flex flex-col justify-between">
+                <div>
+                    <h3 class="fortnite-font text-xl text-yellow-400 border-b border-white/5 pb-2 mb-4"><i class="fa-solid fa-users mr-1.5"></i>3. プレイヤーアカウント監査</h3>
+                    
+                    <span class="text-xs text-yellow-300 font-bold block mb-2"><i class="fa-solid fa-database mr-1"></i>登録アカウント一覧:</span>
+                    <div id="admin-accounts-list" class="space-y-2 max-h-[280px] overflow-y-auto pr-1 text-xs no-scrollbar">
+                        <!-- Dynamic generated accounts list -->
+                    </div>
+                </div>
+
+                <div class="border-t border-white/10 pt-4 text-[10px] text-gray-400 mt-4 leading-relaxed">
+                    <i class="fa-solid fa-triangle-exclamation text-yellow-400"></i> 登録プレイヤーのV-Bucksは加算・減算・リセットが即時反映されます。開発者用の全リセット機能も含まれます。
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-white/10 pt-4 flex flex-col md:flex-row justify-between items-center text-xs text-white/50">
+            <div><i class="fa-solid fa-circle-info text-yellow-400"></i> 管理システムで設定したマップパラメータ、カスタムスキン、アカウントデータは、バトル起動時に直接参照されます。</div>
+            <button onclick="resetSystemToDefault()" class="text-red-400 hover:text-red-300 mt-2 md:mt-0 font-bold"><i class="fa-solid fa-trash-can mr-1"></i>システム全リセット (初期化)</button>
+        </div>
+    </div>
+
+    <!-- ITEM SHOP MODAL -->
+    <div id="shop-modal" class="absolute inset-0 bg-black/95 backdrop-blur-md z-50 hidden flex-col justify-between p-8 text-white overflow-y-auto">
+        <!-- Header -->
+        <div class="flex justify-between items-center border-b border-white/10 pb-4">
+            <div class="flex items-center space-x-3">
+                <span class="fortnite-font text-4xl text-yellow-400 tracking-wider"><i class="fa-solid fa-cart-shopping mr-2"></i>ITEM SHOP</span>
+                <span class="bg-purple-600 text-white px-2.5 py-1 rounded font-black text-xs uppercase animate-pulse">DAILY OFFERS</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2 bg-black/60 px-5 py-2.5 rounded-full border border-yellow-500/40">
+                    <span id="shop-vbucks" class="text-xl font-black text-yellow-400"><i class="fa-solid fa-coins mr-1.5"></i>2,500</span>
+                </div>
+                <button onclick="closeShop()" class="bg-red-600 hover:bg-red-500 text-white px-5 py-2.5 rounded-xl font-bold transition flex items-center space-x-1.5 active:scale-95 shadow-md text-sm">
+                    <i class="fa-solid fa-xmark"></i> <span>戻る</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Shop Grid -->
+        <div id="shop-items-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 my-8 overflow-y-auto max-h-[70vh] p-2">
+            <!-- Rendered Dynamically in Javascript -->
+        </div>
+
+        <div class="border-t border-white/10 pt-4 flex flex-col md:flex-row justify-between items-center text-xs text-white/60 gap-4">
+            <div><i class="fa-solid fa-circle-info mr-1 text-yellow-400"></i> ボットを撃破 (+200 V-Bucks)、宝箱を開ける (+100 V-Bucks)、ビクトリーロイヤルを勝ち取る (+1000 V-Bucks) ことでV-Bucksを獲得できます！</div>
+            <div class="font-bold text-yellow-400 uppercase tracking-widest bg-yellow-500/10 px-3 py-1 rounded border border-yellow-500/20"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>データはアカウント情報に自動同期されます</div>
+        </div>
+    </div>
+
+    <!-- Pointer Lock Prompt Overlay -->
+    <div id="pointerlock-screen" class="absolute inset-0 bg-black/80 backdrop-blur-sm z-40 hidden flex-col justify-center items-center text-white">
+        <div class="text-center space-y-6 max-w-md px-6">
+            <h2 class="fortnite-font text-4xl text-yellow-400">GAME PAUSED</h2>
+            <p class="text-gray-300">画面をクリックすると、マウスカーソルが固定されてゲームに復帰します。</p>
+            <button class="slanted-btn bg-cyan-500 text-black font-black text-2xl px-12 py-4 rounded hover:bg-cyan-400 transition transform hover:scale-105">
+                RESUME PLAY
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN HUD (Heads-Up Display) -->
+    <div id="game-hud" class="absolute inset-0 z-30 pointer-events-none hidden flex-col justify-between p-4 md:p-6 text-white">
+        <!-- Top HUD Row -->
+        <div class="flex justify-between items-start">
+            <!-- Left Top: Alive Count & Kill Count -->
+            <div class="flex space-x-4">
+                <div class="bg-black/60 px-4 py-2 rounded-xl flex items-center space-x-2 border border-white/10">
+                    <i class="fa-solid fa-user-ninja text-cyan-400"></i>
+                    <div>
+                        <div class="text-[10px] text-gray-400 leading-none">REMAINING</div>
+                        <div id="hud-players-alive" class="font-black text-xl leading-none fortnite-stroke text-white">15</div>
+                    </div>
+                </div>
+                <div class="bg-black/60 px-4 py-2 rounded-xl flex items-center space-x-2 border border-white/10">
+                    <i class="fa-solid fa-skull text-red-500"></i>
+                    <div>
+                        <div class="text-[10px] text-gray-400 leading-none">ELIMINATIONS</div>
+                        <div id="hud-kill-count" class="font-black text-xl leading-none fortnite-stroke text-white">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Top: Storm/Zone Info -->
+            <div class="flex flex-col items-center">
+                <div id="storm-status-box" class="bg-purple-900/80 border border-purple-500 px-6 py-2 rounded-full flex items-center space-x-3 shadow-lg">
+                    <i class="fa-solid fa-circle-radiation text-purple-300 animate-spin-slow"></i>
+                    <span id="storm-status-text" class="font-bold text-xs md:text-sm tracking-wider uppercase text-purple-100">Storm Shrinking!</span>
+                    <span id="storm-timer" class="font-black text-lg text-yellow-400 font-mono">01:30</span>
+                </div>
+            </div>
+
+            <!-- Right Top: Minimap / Compass -->
+            <div class="flex flex-col items-end space-y-2">
+                <div class="relative w-28 h-28 md:w-36 md:h-36 bg-emerald-950 rounded-full border-4 border-slate-700 overflow-hidden shadow-xl">
+                    <!-- Minimap Canvas for Storm & Players -->
+                    <canvas id="minimap-canvas" width="144" height="144" class="w-full h-full opacity-90"></canvas>
+                </div>
+                <div class="text-[10px] font-semibold text-gray-300 bg-black/40 px-2 py-0.5 rounded">
+                    Zone Center Indicator
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Crosshair -->
+        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
+            <!-- Standard Crosshair -->
+            <div id="crosshair" class="relative w-6 h-6 flex items-center justify-center">
+                <div class="absolute w-1.5 h-1.5 bg-cyan-400 rounded-full"></div>
+                <div class="absolute w-4 h-0.5 bg-cyan-400 -left-1"></div>
+                <div class="absolute w-4 h-0.5 bg-cyan-400 -right-1"></div>
+                <div class="absolute w-0.5 h-4 bg-cyan-400 -top-1"></div>
+                <div class="absolute w-0.5 h-4 bg-cyan-400 -bottom-1"></div>
+            </div>
+            <!-- Sniper Scope (hidden by default) -->
+            <div id="sniper-scope" class="hidden absolute w-96 h-96 border-4 border-black rounded-full bg-black/10 flex items-center justify-center">
+                <div class="w-full h-0.5 bg-red-600/60"></div>
+                <div class="h-full w-0.5 bg-red-600/60 absolute"></div>
+                <div class="absolute w-4 h-4 rounded-full border border-red-500"></div>
+            </div>
+        </div>
+
+        <!-- Bottom Left: Kill Feed / Log -->
+        <div class="absolute bottom-28 left-4 w-64 md:w-80 h-32 flex flex-col justify-end overflow-hidden pointer-events-none">
+            <div id="killfeed-container" class="space-y-1.5 text-xs font-semibold select-none flex flex-col justify-end no-scrollbar h-full">
+                <!-- Spells real-time log of match actions -->
+            </div>
+        </div>
+
+        <!-- Bottom HUD Layout -->
+        <div class="flex flex-col md:flex-row justify-between items-end gap-4 mt-auto">
+            <!-- Left Bottom: Health and Shield Bars -->
+            <div class="w-full max-w-xs md:max-w-sm bg-black/60 p-4 rounded-2xl border border-white/10 flex flex-col space-y-3">
+                <!-- Shield (Blue) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs font-bold text-blue-300">
+                        <span>SHIELD</span>
+                        <span id="hud-shield-val">100 / 100</span>
+                    </div>
+                    <div class="w-full h-3 bg-blue-950 rounded-full overflow-hidden border border-blue-500/30">
+                        <div id="hud-shield-bar" class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-300" style="width: 100%;"></div>
+                    </div>
+                </div>
+                <!-- Health (Green) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs font-bold text-emerald-300">
+                        <span>HEALTH</span>
+                        <span id="hud-health-val">100 / 100</span>
+                    </div>
+                    <div class="w-full h-4 bg-emerald-950 rounded-full overflow-hidden border border-emerald-500/30">
+                        <div id="hud-health-bar" class="h-full bg-gradient-to-r from-emerald-500 to-green-500 transition-all duration-300" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Bottom: Build Controls Menu (Fortnite Feature!) -->
+            <div class="bg-black/60 p-3 rounded-2xl border border-white/10 flex items-center space-x-3">
+                <div class="flex flex-col items-center mr-2">
+                    <span class="text-[9px] text-yellow-400 font-bold tracking-widest">MATERIALS</span>
+                    <div class="flex items-center space-x-1 text-amber-400 font-black">
+                        <i class="fa-solid fa-tree"></i>
+                        <span id="hud-wood-count">120</span>
+                    </div>
+                </div>
+                <div class="h-8 w-[1px] bg-white/20"></div>
+                <!-- Build Mode Slots -->
+                <div class="flex space-x-2 pointer-events-auto">
+                    <!-- Wall -->
+                    <button onclick="selectBuildType('wall')" id="btn-build-wall" class="build-slot bg-slate-800/80 border border-slate-600 hover:bg-slate-700 p-2 rounded-xl flex flex-col items-center justify-between w-14 h-14 transition active:scale-95 text-gray-300">
+                        <span class="text-[9px] font-bold">Q</span>
+                        <i class="fa-solid fa-border-all text-lg"></i>
+                        <span class="text-[8px] text-gray-400">壁 (-10)</span>
+                    </button>
+                    <!-- Ramp / Stair -->
+                    <button onclick="selectBuildType('ramp')" id="btn-build-ramp" class="build-slot bg-slate-800/80 border border-slate-600 hover:bg-slate-700 p-2 rounded-xl flex flex-col items-center justify-between w-14 h-14 transition active:scale-95 text-gray-300">
+                        <span class="text-[9px] font-bold">E</span>
+                        <i class="fa-solid fa-stairs text-lg"></i>
+                        <span class="text-[8px] text-gray-400">階段 (-10)</span>
+                    </button>
+                    <!-- Floor -->
+                    <button onclick="selectBuildType('floor')" id="btn-build-floor" class="build-slot bg-slate-800/80 border border-slate-600 hover:bg-slate-700 p-2 rounded-xl flex flex-col items-center justify-between w-14 h-14 transition active:scale-95 text-gray-300">
+                        <span class="text-[9px] font-bold">F</span>
+                        <i class="fa-solid fa-square-full text-sm"></i>
+                        <span class="text-[8px] text-gray-400">床 (-10)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Bottom: Weapon / Inventory Slots -->
+            <div class="bg-black/60 p-3 rounded-2xl border border-white/10 flex space-x-2 pointer-events-auto">
+                <!-- Slot 1: Pickaxe -->
+                <button onclick="selectInventorySlot(0)" id="inv-slot-0" class="inv-slot border-2 border-yellow-400 bg-yellow-600/30 p-2 rounded-xl flex flex-col items-center justify-between w-16 h-18 transition active:scale-95 text-white">
+                    <span class="text-[10px] font-bold text-yellow-300">1</span>
+                    <i class="fa-solid fa-hammer text-xl my-1"></i>
+                    <span class="text-[9px] font-black truncate w-full text-center">ツルハシ</span>
+                </button>
+                <!-- Slot 2: Assault Rifle -->
+                <button onclick="selectInventorySlot(1)" id="inv-slot-1" class="inv-slot border border-slate-600 bg-slate-800/80 p-2 rounded-xl flex flex-col items-center justify-between w-16 h-18 transition active:scale-95 text-gray-400">
+                    <span class="text-[10px] font-bold">2</span>
+                    <i class="fa-solid fa-gun text-xl my-1"></i>
+                    <span class="text-[9px] font-black truncate w-full text-center">アサルト</span>
+                </button>
+                <!-- Slot 3: Shotgun -->
+                <button onclick="selectInventorySlot(2)" id="inv-slot-2" class="inv-slot border border-slate-600 bg-slate-800/80 p-2 rounded-xl flex flex-col items-center justify-between w-16 h-18 transition active:scale-95 text-gray-400">
+                    <span class="text-[10px] font-bold">3</span>
+                    <i class="fa-solid fa-bullseye text-xl my-1"></i>
+                    <span class="text-[9px] font-black truncate w-full text-center">ショットガン</span>
+                </button>
+                <!-- Slot 4: Sniper Rifle -->
+                <button onclick="selectInventorySlot(3)" id="inv-slot-3" class="inv-slot border border-slate-600 bg-slate-800/80 p-2 rounded-xl flex flex-col items-center justify-between w-16 h-18 transition active:scale-95 text-gray-400">
+                    <span class="text-[10px] font-bold">4</span>
+                    <i class="fa-solid fa-crosshairs text-xl my-1"></i>
+                    <span class="text-[9px] font-black truncate w-full text-center">スナイパー</span>
+                </button>
+                <!-- Slot 5: Shield Potion -->
+                <button onclick="selectInventorySlot(4)" id="inv-slot-4" class="inv-slot border border-slate-600 bg-slate-800/80 p-2 rounded-xl flex flex-col items-center justify-between w-16 h-18 transition active:scale-95 text-gray-400">
+                    <span class="text-[10px] font-bold">5</span>
+                    <i class="fa-solid fa-wine-bottle text-xl my-1"></i>
+                    <span class="text-[9px] font-black truncate w-full text-center">ポーション</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Royale Overlay -->
+    <div id="victory-screen" class="absolute inset-0 bg-yellow-400/20 backdrop-blur-md z-50 hidden flex-col justify-center items-center text-white text-center p-6">
+        <div class="space-y-6 max-w-xl animate-bounce">
+            <div class="flex justify-center space-x-2 text-yellow-400 text-4xl">
+                <i class="fa-solid fa-star"></i>
+                <i class="fa-solid fa-star transform -translate-y-4"></i>
+                <i class="fa-solid fa-star text-5xl transform -translate-y-8"></i>
+                <i class="fa-solid fa-star transform -translate-y-4"></i>
+                <i class="fa-solid fa-star"></i>
+            </div>
+            
+            <h1 class="fortnite-font text-6xl md:text-8xl text-yellow-400 tracking-wider rotate-[-2deg] bg-gradient-to-r from-blue-600 via-indigo-700 to-blue-600 px-12 py-6 rounded-2xl border-4 border-yellow-300 shadow-2xl">
+                #1 VICTORY ROYALE!
+            </h1>
+            
+            <p class="text-2xl font-black text-white fortnite-stroke tracking-wider">見事最後の1人となり、ビクトリーロイヤルを勝ち取りました！</p>
+            <p class="text-lg font-black text-yellow-400 animate-pulse"><i class="fa-solid fa-coins mr-1.5"></i>勝利ボーナス: +1,000 V-Bucks!</p>
+        </div>
+
+        <div class="mt-12 space-y-4">
+            <button onclick="resetGame()" class="slanted-btn bg-gradient-to-r from-yellow-400 to-orange-500 text-black font-black text-3xl px-16 py-5 rounded shadow-2xl hover:scale-105 active:scale-95 transition">
+                PLAY AGAIN <i class="fa-solid fa-rotate-right ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="absolute inset-0 bg-black/90 z-50 hidden flex-col justify-center items-center text-white text-center p-6">
+        <div class="space-y-4 max-w-lg">
+            <h1 class="fortnite-font text-7xl text-red-500 animate-pulse">ELIMINATED</h1>
+            <p id="gameover-rank" class="text-2xl font-bold text-gray-300">順位: #15 / 15</p>
+            <p id="gameover-details" class="text-gray-400">あなたはストーム（あるいは敵ボット）に敗北しました。</p>
+        </div>
+
+        <div class="mt-12 space-y-4">
+            <button onclick="resetGame()" class="slanted-btn bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-black text-3xl px-16 py-5 rounded shadow-2xl hover:scale-105 active:scale-95 transition">
+                RETURN TO LOBBY <i class="fa-solid fa-house ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Instructions / Toast Helper -->
+    <div id="game-toast" class="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-black/80 border border-yellow-500/50 px-6 py-2.5 rounded-full z-40 text-sm font-bold text-yellow-400 pointer-events-none hidden flex items-center space-x-2 shadow-xl animate-pulse">
+        <i class="fa-solid fa-bell"></i>
+        <span id="game-toast-text">ツルハシを使って近くの木から資材を手に入れよう！</span>
+    </div>
+
+    <!-- Sound & Music Control -->
+    <button onclick="toggleSound()" class="absolute top-4 left-4 bg-black/60 border border-white/10 p-3 rounded-full text-white z-40 hover:scale-105 transition flex items-center justify-center w-12 h-12 pointer-events-auto">
+        <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+    </button>
+
+    <!-- 4. Mobile Touch UI (only active on touch/mobile devices) -->
+    <div id="mobile-controls" class="absolute inset-0 z-30 pointer-events-none hidden">
+        <div id="mobile-joystick" class="absolute bottom-8 left-8 w-28 h-28 bg-black/40 border border-white/10 rounded-full flex items-center justify-center pointer-events-auto shadow-2xl">
+            <div id="mobile-knob" class="w-10 h-10 bg-white/70 rounded-full shadow-lg transition-transform duration-75"></div>
+        </div>
+
+        <div class="absolute bottom-8 right-8 flex flex-col items-center space-y-3 pointer-events-auto scale-90 md:scale-100 origin-bottom-right">
+            <div class="flex space-x-3">
+                <button id="btn-mobile-ads" class="w-14 h-14 bg-slate-800/80 border border-slate-600 rounded-full text-white flex items-center justify-center active:scale-95 transition">
+                    <i class="fa-solid fa-crosshairs text-xl"></i>
+                </button>
+                <button id="btn-mobile-jump" class="w-14 h-14 bg-blue-600/80 border border-blue-400 rounded-full text-white flex items-center justify-center active:scale-95 transition">
+                    <i class="fa-solid fa-arrow-up text-xl"></i>
+                </button>
+            </div>
+            <button id="btn-mobile-fire" class="w-20 h-20 bg-red-600 border-4 border-red-400 rounded-full text-white flex flex-col items-center justify-center active:scale-90 transition shadow-2xl">
+                <i class="fa-solid fa-fire text-2xl"></i>
+                <span class="text-[9px] font-black uppercase tracking-wider">FIRE</span>
+            </button>
+        </div>
+
+        <button id="btn-mobile-reload" class="absolute bottom-28 right-32 w-12 h-12 bg-yellow-600/80 border border-yellow-400 rounded-full text-black flex items-center justify-center pointer-events-auto active:scale-95 transition text-xs font-black">
+            R
+        </button>
+    </div>
+
+    <!-- Canvas Container -->
+    <div id="canvas-container" class="w-full h-full"></div>
+
+    <script>
+        // --- STREAMING_CHUNK: Setting up Sound Engine ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let soundEnabled = true;
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            if (soundEnabled) {
+                icon.className = "fa-solid fa-volume-high";
+                audioCtx.resume();
+            } else {
+                icon.className = "fa-solid fa-volume-xmark text-red-400";
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'shoot_ar') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(250, now);
+                    osc.frequency.exponentialRampToValueAtTime(80, now + 0.1);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'shoot_shotgun') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(40, now + 0.2);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else if (type === 'shoot_sniper') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(30, now + 0.4);
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'hit_pickaxe') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.exponentialRampToValueAtTime(200, now + 0.08);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'build') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.exponentialRampToValueAtTime(800, now + 0.15);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'chest_open') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.setValueAtTime(600, now + 0.05);
+                    osc.frequency.setValueAtTime(800, now + 0.1);
+                    osc.frequency.setValueAtTime(1000, now + 0.15);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'heal') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(100, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.6);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.6);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                } else if (type === 'victory') {
+                    const melody = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                    melody.forEach((freq, idx) => {
+                        const noteOsc = audioCtx.createOscillator();
+                        const noteGain = audioCtx.createGain();
+                        noteOsc.connect(noteGain);
+                        noteGain.connect(audioCtx.destination);
+                        noteOsc.type = 'sawtooth';
+                        noteOsc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                        noteGain.gain.setValueAtTime(0.15, now + idx * 0.1);
+                        noteGain.gain.linearRampToValueAtTime(0.01, now + idx * 0.1 + 0.25);
+                        noteOsc.start(now + idx * 0.1);
+                        noteOsc.stop(now + idx * 0.1 + 0.3);
+                    });
+                } else if (type === 'hurt') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(120, now);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                }
+            } catch (e) {
+                console.warn("Audio failed to play", e);
+            }
+        }
+
+        // --- STREAMING_CHUNK: Initializing account database & system variables ---
+        let scene, camera, renderer, clock;
+        let isMobile = false;
+        let mobileMoveVector = new THREE.Vector2(0, 0);
+        let mobileFiring = false;
+        let mobileADS = false;
+
+        // Base player session state
+        let player = {
+            mesh: null,
+            x: 0, y: 1.6, z: 0,
+            rotY: 0, rotX: 0,
+            health: 100, 
+            shield: 50,
+            wood: 120,
+            velocity: new THREE.Vector3(),
+            isGrounded: true,
+            activeSlot: 0, 
+            skinColor: '#f59e0b',
+            skinName: 'Jonesy',
+            kills: 0,
+            isDead: false
+        };
+
+        // --- SYSTEM SETTINGS & CUSTOMIZABLE MAP PARAMETERS ---
+        let mapSettings = {
+            name: "Grassland (標準仕様)",
+            groundColor1: "#15803d",
+            groundColor2: "#16a34a",
+            fogColor: "#7dd3fc",
+            skyColor: "#7dd3fc",
+            treeCount: 60,
+            chestCount: 15,
+            botCount: 14,
+            stormSpeed: 0.15,
+            mapSize: 300
+        };
+
+        // Standard Store Skins + Admin Created Custom Skins
+        let shopSkins = [
+            { id: 'galaxy', name: 'Galaxy (ギャラクシー)', color: '#8b5cf6', type: 'EPIC', cost: 1500, desc: '銀河の輝きを身に纏い、戦場で圧倒的な存在感を放つ神秘的な戦士スキン。' },
+            { id: 'shadow', name: 'Shadow (シャドウ)', color: '#1e293b', type: 'RARE', cost: 800, desc: '暗闇に溶け込み、音を立てずに獲物を仕留めるプロの隠密コマンド型スキン。' }
+        ];
+
+        // System Database (Simulated via LocalStorage mimicking Firestore structure)
+        let accountsDb = {};
+        let activeUser = null; 
+
+        // Load entire systems database
+        function loadSystemDb() {
+            // Pre-seed some account profiles if not existing
+            const seededAccounts = {
+                "admin": { password: "admin", vBucks: 99999, unlockedSkins: ['galaxy', 'shadow'], unlockedPerks: ['walls', 'shield'], history: [], isAdmin: true },
+                "jonesy": { password: "123", vBucks: 1500, unlockedSkins: [], unlockedPerks: ['shield'], history: [{ date: '2026/07/04', rank: 3, kills: 4, vbucks: 200 }], isAdmin: false },
+                "default": { password: "123", vBucks: 2500, unlockedSkins: [], unlockedPerks: [], history: [], isAdmin: false }
+            };
+
+            const dbStored = localStorage.getItem('fortnite_3d_accounts_db');
+            if (dbStored) {
+                try {
+                    accountsDb = JSON.parse(dbStored);
+                } catch(e) {
+                    accountsDb = seededAccounts;
+                }
+            } else {
+                accountsDb = seededAccounts;
+                saveSystemDb();
+            }
+
+            // Load Custom Skins if any
+            const skinsStored = localStorage.getItem('fortnite_3d_custom_skins');
+            if (skinsStored) {
+                try {
+                    const customSkins = JSON.parse(skinsStored);
+                    customSkins.forEach(skin => {
+                        if (!shopSkins.find(s => s.id === skin.id)) {
+                            shopSkins.push(skin);
+                        }
+                    });
+                } catch(e) {}
+            }
+
+            // Load Map Settings
+            const mapStored = localStorage.getItem('fortnite_3d_map_settings');
+            if (mapStored) {
+                try {
+                    mapSettings = JSON.parse(mapStored);
+                } catch(e) {}
+            }
+        }
+
+        function saveSystemDb() {
+            localStorage.setItem('fortnite_3d_accounts_db', JSON.stringify(accountsDb));
+        }
+
+        function saveCustomSkins() {
+            const customs = shopSkins.filter(s => s.id !== 'galaxy' && s.id !== 'shadow');
+            localStorage.setItem('fortnite_3d_custom_skins', JSON.stringify(customs));
+        }
+
+        function saveMapSettings() {
+            localStorage.setItem('fortnite_3d_map_settings', JSON.stringify(mapSettings));
+        }
+
+        // --- AUTH SECTION CONTROL ---
+        let currentAuthTab = 'login';
+        function switchAuthTab(tab) {
+            currentAuthTab = tab;
+            const loginTab = document.getElementById('tab-login-btn');
+            const regTab = document.getElementById('tab-register-btn');
+            const loginForm = document.getElementById('login-form');
+            const regForm = document.getElementById('register-form');
+
+            if (tab === 'login') {
+                loginTab.className = "w-1/2 py-2 rounded-lg text-sm font-black transition bg-purple-600 text-white";
+                regTab.className = "w-1/2 py-2 rounded-lg text-sm font-black transition text-gray-400 hover:text-white";
+                loginForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+            } else {
+                regTab.className = "w-1/2 py-2 rounded-lg text-sm font-black transition bg-purple-600 text-white";
+                loginTab.className = "w-1/2 py-2 rounded-lg text-sm font-black transition text-gray-400 hover:text-white";
+                regForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+            }
+        }
+
+        // Action: User Registration
+        function handleRegister() {
+            const user = document.getElementById('reg-username').value.trim().toLowerCase();
+            const pass = document.getElementById('reg-password').value.trim();
+
+            if (!user || !pass) {
+                showToast("IDとパスワードを正しく入力してください！", true);
+                return;
+            }
+            if (accountsDb[user]) {
+                showToast("すでに存在するIDです！別のIDにしてください。", true);
+                return;
+            }
+
+            // Create new player profile
+            accountsDb[user] = {
+                password: pass,
+                vBucks: 2500, // Welcoming balance
+                unlockedSkins: [],
+                unlockedPerks: [],
+                history: [],
+                isAdmin: false
+            };
+
+            saveSystemDb();
+            showToast("✨ アカウント作成完了！ログインしてください！");
+            switchAuthTab('login');
+            document.getElementById('login-username').value = user;
+            document.getElementById('login-password').value = pass;
+        }
+
+        // Action: User Login
+        function handleLogin() {
+            const user = document.getElementById('login-username').value.trim().toLowerCase();
+            const pass = document.getElementById('login-password').value.trim();
+
+            if (!user || !pass) {
+                showToast("IDとパスワードを入力してください", true);
+                return;
+            }
+
+            const matchedUser = accountsDb[user];
+            if (!matchedUser || matchedUser.password !== pass) {
+                showToast("❌ ID、またはパスワードが間違っています", true);
+                return;
+            }
+
+            // Session Authorized
+            activeUser = user;
+            enterLobby();
+            autoStartOnLogin();
+        }
+
+        function guestLogin() {
+            // Temporary session
+            activeUser = "guest_" + Math.floor(100 + Math.random() * 900);
+            accountsDb[activeUser] = {
+                password: "---",
+                vBucks: 1500,
+                unlockedSkins: [],
+                unlockedPerks: [],
+                history: [],
+                isAdmin: false
+            };
+            enterLobby();
+            showToast("🎮 ゲストモードでログインしました！データは保存されません。");
+            autoStartOnLogin();
+        }
+
+        function adminFastPass() {
+            activeUser = "admin";
+            enterLobby();
+            showToast("🛠️ 管理者デモアカウントでログインしました！");
+            autoStartOnLogin();
+        }
+
+        function logout() {
+            activeUser = null;
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            showToast("ログアウトしました");
+        }
+
+        function autoStartOnLogin() {
+            showToast("🚀 バトルバス発車！ゲームを自動ロードしています...", false);
+            setTimeout(() => {
+                startGame();
+            }, 800);
+        }
+
+        // --- STREAMING_CHUNK: Setup Lobby Screen and User Profiles ---
+        function enterLobby() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+
+            const profile = accountsDb[activeUser];
+            
+            // Set basic dynamic fields
+            document.getElementById('profile-name').innerText = activeUser.toUpperCase();
+            if (profile.isAdmin) {
+                document.getElementById('admin-portal-btn').classList.remove('hidden');
+            } else {
+                document.getElementById('admin-portal-btn').classList.add('hidden');
+            }
+
+            updateLobbyUI();
+            buildSkinsGrid();
+        }
+
+        function updateLobbyUI() {
+            const profile = accountsDb[activeUser];
+            if (!profile) return;
+
+            // Stats
+            document.getElementById('lobby-vbucks').innerHTML = `<i class="fa-solid fa-coins mr-1"></i> ${profile.vBucks.toLocaleString()} V-Bucks`;
+            document.getElementById('shop-vbucks').innerHTML = `<i class="fa-solid fa-coins mr-1.5"></i>${profile.vBucks.toLocaleString()}`;
+
+            const totalMatches = profile.history.length;
+            const totalKills = profile.history.reduce((sum, h) => sum + h.kills, 0);
+            const bestRank = profile.history.length > 0 ? Math.min(...profile.history.map(h => h.rank)) : "--";
+
+            document.getElementById('stat-matches').innerText = totalMatches;
+            document.getElementById('stat-kills').innerText = totalKills;
+            document.getElementById('stat-best-rank').innerText = bestRank !== "--" ? `#${bestRank}` : "--";
+
+            // Map stats labels
+            document.getElementById('selected-map-name').innerText = mapSettings.name;
+            document.getElementById('selected-map-desc').innerText = `木: ${mapSettings.treeCount} / 宝箱: ${mapSettings.chestCount} / 嵐の速度: ${mapSettings.stormSpeed}`;
+
+            // Render history logs
+            const historyContainer = document.getElementById('match-history-container');
+            historyContainer.innerHTML = '';
+            
+            if (profile.history.length === 0) {
+                historyContainer.innerHTML = `<div class="text-center text-gray-500 py-4 italic">戦闘記録がまだありません</div>`;
+            } else {
+                // Render last 4 match logs
+                const reversed = [...profile.history].reverse().slice(0, 4);
+                reversed.forEach(h => {
+                    const row = document.createElement('div');
+                    row.className = "flex justify-between items-center bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5";
+                    
+                    const isVictory = h.rank === 1;
+                    const rankColor = isVictory ? "text-yellow-400 font-black" : "text-gray-300 font-bold";
+                    
+                    row.innerHTML = `
+                        <span class="text-[10px] text-gray-500">${h.date}</span>
+                        <span class="${rankColor}">順位: #${h.rank}</span>
+                        <span class="text-red-400 font-bold"><i class="fa-solid fa-skull"></i> ${h.kills}キル</span>
+                        <span class="text-yellow-500 font-bold">+${h.vbucks}V</span>
+                    `;
+                    historyContainer.appendChild(row);
+                });
+            }
+
+            // Perks configuration badges
+            const wallBadge = document.getElementById('perk-badge-walls');
+            const shieldBadge = document.getElementById('perk-badge-shield');
+
+            if (profile.unlockedPerks.includes('walls')) {
+                wallBadge.className = "bg-amber-600/20 border border-amber-500 text-amber-300 px-3 py-1.5 rounded-xl flex items-center gap-1 font-black";
+            } else {
+                wallBadge.className = "bg-white/5 border border-white/10 px-3 py-1.5 rounded-xl flex items-center gap-1 opacity-45";
+            }
+
+            if (profile.unlockedPerks.includes('shield')) {
+                shieldBadge.className = "bg-blue-600/20 border border-blue-500 text-blue-300 px-3 py-1.5 rounded-xl flex items-center gap-1 font-black";
+            } else {
+                shieldBadge.className = "bg-white/5 border border-white/10 px-3 py-1.5 rounded-xl flex items-center gap-1 opacity-45";
+            }
+        }
+
+        // Populate skin list in Lobby Customizer
+        function buildSkinsGrid() {
+            const container = document.getElementById('skins-grid-container');
+            const profile = accountsDb[activeUser];
+            
+            // Re-render starting from default skins
+            container.innerHTML = `
+                <button id="default-skin-btn" onclick="setPlayerSkin('#f59e0b', 'Jonesy', this)" class="skin-btn w-11 h-11 bg-amber-500 rounded-xl hover:scale-105 transition border-2 border-yellow-300 shadow-md" title="Jonesy"></button>
+                <button onclick="setPlayerSkin('#ef4444', 'Ruby', this)" class="skin-btn w-11 h-11 bg-red-500 rounded-xl hover:scale-105 transition border-2 border-transparent" title="Ruby"></button>
+                <button onclick="setPlayerSkin('#3b82f6', 'Ninja', this)" class="skin-btn w-11 h-11 bg-blue-500 rounded-xl hover:scale-105 transition border-2 border-transparent" title="Ninja"></button>
+                <button onclick="setPlayerSkin('#10b981', 'Wildcat', this)" class="skin-btn w-11 h-11 bg-emerald-500 rounded-xl hover:scale-105 transition border-2 border-transparent" title="Wildcat"></button>
+            `;
+
+            // Append owned / bought skins from Shop
+            shopSkins.forEach(skin => {
+                if (profile.unlockedSkins.includes(skin.id)) {
+                    const btn = document.createElement('button');
+                    btn.className = "skin-btn w-11 h-11 rounded-xl hover:scale-105 transition border-2 border-transparent relative overflow-hidden";
+                    btn.style.backgroundColor = skin.color;
+                    btn.title = skin.name;
+                    btn.onclick = (e) => setPlayerSkin(skin.color, skin.name, btn);
+                    
+                    // Visual indicators for custom Admin skins
+                    if (skin.id !== 'galaxy' && skin.id !== 'shadow') {
+                        const star = document.createElement('span');
+                        star.className = "absolute top-0 right-0 text-[7px] bg-yellow-400 text-black px-0.5 font-bold rounded-bl";
+                        star.innerHTML = "<i class='fa-solid fa-star'></i>";
+                        btn.appendChild(star);
+                    }
+                    container.appendChild(btn);
+                }
+            });
+        }
+
+        function setPlayerSkin(color, name, element) {
+            player.skinColor = color;
+            player.skinName = name;
+            
+            document.querySelectorAll('.skin-btn').forEach(btn => {
+                btn.classList.remove('border-yellow-300', 'scale-105');
+                btn.classList.add('border-transparent');
+            });
+            if (element) {
+                element.classList.remove('border-transparent');
+                element.classList.add('border-yellow-300', 'scale-105');
+            }
+            playSound('hit_pickaxe');
+        }
+
+        // --- STREAMING_CHUNK: Setup Dynamic Item Shop Modal ---
+        function openShop() {
+            document.getElementById('shop-modal').classList.remove('hidden');
+            document.getElementById('shop-modal').classList.add('flex');
+            updateShopModal();
+            playSound('chest_open');
+        }
+
+        function closeShop() {
+            document.getElementById('shop-modal').classList.add('hidden');
+            document.getElementById('shop-modal').classList.remove('flex');
+            playSound('hit_pickaxe');
+        }
+
+        function updateShopModal() {
+            const grid = document.getElementById('shop-items-grid');
+            const profile = accountsDb[activeUser];
+            grid.innerHTML = '';
+
+            // 1. Dynamic Skins Listing (Standard & Customs)
+            shopSkins.forEach(skin => {
+                const card = document.createElement('div');
+                const isOwned = profile.unlockedSkins.includes(skin.id);
+                
+                let gradient = "from-slate-800 via-slate-900 to-slate-950 border-slate-600";
+                if (skin.type === 'EPIC') gradient = "from-purple-900 via-indigo-950 to-slate-950 border-purple-500";
+                if (skin.type === 'LEGENDARY') gradient = "from-yellow-950 via-amber-950 to-slate-950 border-yellow-500";
+
+                let buyBtnHtml = `
+                    <button onclick="purchaseShopItem('skin', '${skin.id}', ${skin.cost})" class="w-full py-3 rounded-xl font-black text-black bg-yellow-400 hover:bg-yellow-300 transition shadow-lg flex justify-center items-center space-x-1.5">
+                        <i class="fa-solid fa-coins"></i> <span>${skin.cost.toLocaleString()} V-Bucks</span>
+                    </button>
+                `;
+                if (isOwned) {
+                    buyBtnHtml = `
+                        <div class="w-full py-3 rounded-xl font-black text-white bg-emerald-600 border-2 border-emerald-400 text-center flex justify-center items-center">
+                            <i class="fa-solid fa-check mr-1.5"></i> 所有済み
+                        </div>
+                    `;
+                }
+
+                card.className = `bg-gradient-to-b ${gradient} rounded-2xl border-2 p-5 flex flex-col justify-between items-center text-center shadow-2xl hover:scale-[1.02] transition duration-300`;
+                card.innerHTML = `
+                    <div class="w-full text-right"><span class="bg-purple-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">${skin.type} SKIN</span></div>
+                    <div class="w-20 h-20 rounded-full my-4 flex items-center justify-center border-4 border-yellow-400 shadow-lg relative overflow-hidden" style="background-color: ${skin.color}">
+                        <i class="fa-solid fa-user-ninja text-4xl text-white relative z-10"></i>
+                    </div>
+                    <h3 class="fortnite-font text-xl text-yellow-300">${skin.name}</h3>
+                    <p class="text-xs text-purple-200 mt-1 mb-4 leading-relaxed">${skin.desc || "特別なスキンを身に着けて戦いに挑もう。"}</p>
+                    ${buyBtnHtml}
+                `;
+                grid.appendChild(card);
+            });
+
+            // 2. Strong Walls Perk Card
+            const ownWalls = profile.unlockedPerks.includes('walls');
+            const wallsCard = document.createElement('div');
+            wallsCard.className = "bg-gradient-to-b from-amber-900 via-amber-950 to-slate-950 rounded-2xl border-2 border-amber-500 p-5 flex flex-col justify-between items-center text-center shadow-2xl hover:scale-[1.02] transition duration-300";
+            wallsCard.innerHTML = `
+                <div class="w-full text-right"><span class="bg-amber-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">PERK (PERMANENT)</span></div>
+                <div class="w-20 h-20 bg-amber-800 rounded-full my-4 flex items-center justify-center border-4 border-amber-500 shadow-lg">
+                    <i class="fa-solid fa-shield-halved text-4xl text-white"></i>
+                </div>
+                <h3 class="fortnite-font text-xl text-amber-400">Strong Walls (超強化建築)</h3>
+                <p class="text-xs text-amber-200 mt-1 mb-4 leading-relaxed">バトルの建築（壁、階段、床）の耐久力(HP)を恒久的に2倍へ強化します。(150 -> 300)</p>
+                ${ownWalls ? `
+                    <div class="w-full py-3 rounded-xl font-black text-white bg-emerald-600 border-2 border-emerald-400 text-center flex justify-center items-center">
+                        <i class="fa-solid fa-circle-check mr-1.5"></i> 有効化済み
+                    </div>
+                ` : `
+                    <button onclick="purchaseShopItem('perk', 'walls', 500)" class="w-full py-3 rounded-xl font-black text-black bg-yellow-400 hover:bg-yellow-300 transition shadow-lg flex justify-center items-center space-x-1.5">
+                        <i class="fa-solid fa-coins"></i> <span>500 V-Bucks</span>
+                    </button>
+                `}
+            `;
+            grid.appendChild(wallsCard);
+
+            // 3. Chug Starter Perk Card
+            const ownShield = profile.unlockedPerks.includes('shield');
+            const shieldCard = document.createElement('div');
+            shieldCard.className = "bg-gradient-to-b from-blue-900 via-blue-950 to-slate-950 rounded-2xl border-2 border-blue-500 p-5 flex flex-col justify-between items-center text-center shadow-2xl hover:scale-[1.02] transition duration-300";
+            shieldCard.innerHTML = `
+                <div class="w-full text-right"><span class="bg-blue-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">PERK (PERMANENT)</span></div>
+                <div class="w-20 h-20 bg-blue-600 rounded-full my-4 flex items-center justify-center border-4 border-blue-400 shadow-lg">
+                    <i class="fa-solid fa-wine-bottle text-4xl text-white"></i>
+                </div>
+                <h3 class="fortnite-font text-xl text-blue-300">Chug Starter (初期シールド)</h3>
+                <p class="text-xs text-blue-200 mt-1 mb-4 leading-relaxed">通常は初期シールド50のところ、ゲーム開始時からシールド100満タンの状態で出撃します。</p>
+                ${ownShield ? `
+                    <div class="w-full py-3 rounded-xl font-black text-white bg-emerald-600 border-2 border-emerald-400 text-center flex justify-center items-center">
+                        <i class="fa-solid fa-circle-check mr-1.5"></i> 有効化済み
+                    </div>
+                ` : `
+                    <button onclick="purchaseShopItem('perk', 'shield', 600)" class="w-full py-3 rounded-xl font-black text-black bg-yellow-400 hover:bg-yellow-300 transition shadow-lg flex justify-center items-center space-x-1.5">
+                        <i class="fa-solid fa-coins"></i> <span>600 V-Bucks</span>
+                    </button>
+                `}
+            `;
+            grid.appendChild(shieldCard);
+        }
+
+        function purchaseShopItem(type, itemId, cost) {
+            const profile = accountsDb[activeUser];
+            if (!profile) return;
+
+            if (profile.vBucks < cost) {
+                showToast("❌ V-Bucksが不足しています！バトルで稼ぎましょう！", true);
+                return;
+            }
+
+            if (type === 'skin') {
+                if (profile.unlockedSkins.includes(itemId)) return;
+                profile.vBucks -= cost;
+                profile.unlockedSkins.push(itemId);
+                playSound('victory');
+                showToast(`✨ 新スキンを購入しました！`);
+            } else if (type === 'perk') {
+                if (profile.unlockedPerks.includes(itemId)) return;
+                profile.vBucks -= cost;
+                profile.unlockedPerks.push(itemId);
+                playSound('heal');
+                showToast(`🛡️ 特典を有効にしました！`);
+            }
+
+            saveSystemDb();
+            updateLobbyUI();
+            updateShopModal();
+            buildSkinsGrid();
+        }
+
+        // --- STREAMING_CHUNK: Setup Admin Control Panels ---
+        function openAdminPanel() {
+            document.getElementById('admin-screen').classList.remove('hidden');
+            document.getElementById('admin-screen').classList.add('flex');
+            updateAdminDashboard();
+            playSound('chest_open');
+        }
+
+        function closeAdminPanel() {
+            document.getElementById('admin-screen').classList.add('hidden');
+            document.getElementById('admin-screen').classList.remove('flex');
+            updateLobbyUI();
+            buildSkinsGrid();
+            playSound('hit_pickaxe');
+        }
+
+        function updateAdminDashboard() {
+            // Fill current inputs with variables
+            document.getElementById('admin-map-name').value = mapSettings.name;
+            document.getElementById('admin-map-color1').value = mapSettings.groundColor1;
+            document.getElementById('admin-map-color2').value = mapSettings.groundColor2;
+            document.getElementById('admin-map-fog').value = mapSettings.fogColor;
+            document.getElementById('admin-map-sky').value = mapSettings.skyColor;
+            document.getElementById('admin-map-trees').value = mapSettings.treeCount;
+            document.getElementById('admin-map-chests').value = mapSettings.chestCount;
+            document.getElementById('admin-map-bots').value = mapSettings.botCount;
+            document.getElementById('admin-map-storm').value = mapSettings.stormSpeed;
+
+            // Render active accounts inside audit panel
+            const list = document.getElementById('admin-accounts-list');
+            list.innerHTML = '';
+
+            Object.keys(accountsDb).forEach(username => {
+                const acc = accountsDb[username];
+                const card = document.createElement('div');
+                card.className = "bg-white/5 p-3 rounded-xl border border-white/10 space-y-2 flex flex-col justify-between";
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-cyan-300">${username.toUpperCase()} ${acc.isAdmin ? '<span class="bg-red-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded ml-1">ADMIN</span>' : ''}</span>
+                        <div class="flex items-center space-x-1">
+                            <button onclick="adminAdjustVbucks('${username}', 1000)" class="bg-yellow-500 hover:bg-yellow-400 text-black text-[9px] font-black px-1.5 py-0.5 rounded">+1k</button>
+                            <button onclick="adminAdjustVbucks('${username}', -1000)" class="bg-gray-600 hover:bg-gray-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded">-1k</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-gray-400">
+                        <span>所持V-Bucks: <b class="text-yellow-400">${acc.vBucks.toLocaleString()}</b></span>
+                        <span>戦績: <b>${acc.history.length}戦</b></span>
+                        <span>スキン: <b>${acc.unlockedSkins.length}個解禁</b></span>
+                    </div>
+                    ${username !== 'admin' && username !== activeUser ? `
+                        <button onclick="adminDeleteAccount('${username}')" class="w-full py-1 bg-red-600/20 hover:bg-red-600/80 border border-red-500/30 rounded text-[9px] text-red-300 hover:text-white transition mt-1 font-bold">
+                            アカウント削除
+                        </button>
+                    ` : ''}
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // Admin Map customization applier
+        function applyAdminMap() {
+            mapSettings.name = document.getElementById('admin-map-name').value.trim() || "Custom Island";
+            mapSettings.groundColor1 = document.getElementById('admin-map-color1').value;
+            mapSettings.groundColor2 = document.getElementById('admin-map-color2').value;
+            mapSettings.fogColor = document.getElementById('admin-map-fog').value;
+            mapSettings.skyColor = document.getElementById('admin-map-sky').value;
+            mapSettings.treeCount = parseInt(document.getElementById('admin-map-trees').value) || 30;
+            mapSettings.chestCount = parseInt(document.getElementById('admin-map-chests').value) || 5;
+            mapSettings.botCount = Math.min(25, parseInt(document.getElementById('admin-map-bots').value) || 5);
+            mapSettings.stormSpeed = parseFloat(document.getElementById('admin-map-storm').value) || 0.15;
+
+            saveMapSettings();
+            showToast(`🗺️ マップ「${mapSettings.name}」のパラメータを適用しました！`);
+            updateAdminDashboard();
+        }
+
+        // Admin Custom skin creator publisher
+        function publishAdminSkin() {
+            const name = document.getElementById('admin-skin-name').value.trim();
+            const color = document.getElementById('admin-skin-color').value;
+            const rarity = document.getElementById('admin-skin-rarity').value;
+            const cost = parseInt(document.getElementById('admin-skin-cost').value) || 1000;
+            const desc = document.getElementById('admin-skin-desc').value.trim() || "管理者作成のカスタムアバターです。";
+
+            if (!name) {
+                showToast("スキンの名称を入力してください！", true);
+                return;
+            }
+
+            const id = "custom_" + name.toLowerCase().replace(/[^a-z0-9]/g, "_");
+            
+            if (shopSkins.find(s => s.id === id)) {
+                showToast("すでに似たIDのスキンが存在します！", true);
+                return;
+            }
+
+            const newSkin = { id, name, color, type: rarity, cost, desc };
+            shopSkins.push(newSkin);
+
+            saveCustomSkins();
+            showToast(`🎨 新カスタムスキン「${name}」をリリースしました！`);
+            
+            document.getElementById('admin-skin-name').value = '';
+            document.getElementById('admin-skin-desc').value = '';
+            updateAdminDashboard();
+        }
+
+        // Control adjustments inside Auditor
+        function adminAdjustVbucks(username, amount) {
+            if (accountsDb[username]) {
+                accountsDb[username].vBucks = Math.max(0, accountsDb[username].vBucks + amount);
+                saveSystemDb();
+                updateAdminDashboard();
+                showToast(`${username.toUpperCase()} のV-Bucksを変更しました。`);
+            }
+        }
+
+        function adminDeleteAccount(username) {
+            if (confirm(`本当にアカウント「${username}」を削除しますか？`)) {
+                delete accountsDb[username];
+                saveSystemDb();
+                updateAdminDashboard();
+                showToast("アカウントを削除しました。");
+            }
+        }
+
+        function resetSystemToDefault() {
+            if (confirm("全てのデータ、カスタムマップ、全アカウントログを消去して初期化しますか？")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // --- STREAMING_CHUNK: Binding UI Controls & System Init ---
+        window.onload = function() {
+            // Load persistent shop data & profiles
+            loadSystemDb();
+
+            isMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth < 1024);
+            if (isMobile) {
+                document.getElementById('mobile-controls').classList.remove('hidden');
+                initTouchControls();
+            }
+
+            document.getElementById('btn-play').addEventListener('click', startGame);
+            
+            document.body.addEventListener('click', function() {
+                if (gameActive && !pointerLocked && !isMobile) {
+                    document.body.requestPointerLock();
+                }
+            });
+
+            document.addEventListener('pointerlockchange', () => {
+                if (isMobile) {
+                    pointerLocked = true;
+                    return;
+                }
+                if (document.pointerLockElement === document.body) {
+                    pointerLocked = true;
+                    document.getElementById('pointerlock-screen').classList.add('hidden');
+                    document.getElementById('pointerlock-screen').classList.remove('flex');
+                } else {
+                    pointerLocked = false;
+                    if (gameActive && !player.isDead) {
+                        document.getElementById('pointerlock-screen').classList.remove('hidden');
+                        document.getElementById('pointerlock-screen').classList.add('flex');
+                    }
+                }
+            });
+
+            // Keyboard Listeners
+            window.addEventListener('keydown', (e) => {
+                keys[e.code] = true;
+                handleQuickHotkeys(e);
+            });
+            window.addEventListener('keyup', (e) => {
+                keys[e.code] = false;
+            });
+
+            // Mouse Look Controls (FPS style mouse movements)
+            window.addEventListener('mousemove', (e) => {
+                if (!pointerLocked || !gameActive || player.isDead) return;
+                player.rotY -= e.movementX * 0.0025;
+                player.rotX -= e.movementY * 0.0025;
+                player.rotX = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, player.rotX));
+            });
+
+            // Left click to attack or build
+            window.addEventListener('mousedown', (e) => {
+                if (!pointerLocked || !gameActive || player.isDead) return;
+                if (e.button === 0) { 
+                    fireActiveWeapon();
+                } else if (e.button === 2) { 
+                    toggleADS(true);
+                }
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (e.button === 2) { 
+                    toggleADS(false);
+                }
+            });
+
+            // Prevent right-click context menu inside the game
+            window.addEventListener('contextmenu', e => e.preventDefault());
+        };
+
+        function initTouchControls() {
+            const joystick = document.getElementById('mobile-joystick');
+            const knob = document.getElementById('mobile-knob');
+            let joystickActive = false;
+            let joystickStart = { x: 0, y: 0 };
+
+            joystick.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                joystickActive = true;
+                const touch = e.touches[0];
+                const rect = joystick.getBoundingClientRect();
+                joystickStart = {
+                    x: rect.left + rect.width / 2,
+                    y: rect.top + rect.height / 2
+                };
+            }, { passive: false });
+
+            joystick.addEventListener('touchmove', (e) => {
+                if (!joystickActive) return;
+                e.preventDefault();
+                const touch = e.touches[0];
+                const dx = touch.clientX - joystickStart.x;
+                const dy = touch.clientY - joystickStart.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const maxDist = 42; 
+                
+                let angle = Math.atan2(dy, dx);
+                let moveX = dx;
+                let moveY = dy;
+                if (dist > maxDist) {
+                    moveX = Math.cos(angle) * maxDist;
+                    moveY = Math.sin(angle) * maxDist;
+                }
+                knob.style.transform = `translate(${moveX}px, ${moveY}px)`;
+
+                mobileMoveVector.x = moveX / maxDist;
+                mobileMoveVector.y = moveY / maxDist;
+            }, { passive: false });
+
+            joystick.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                joystickActive = false;
+                knob.style.transform = `translate(0px, 0px)`;
+                mobileMoveVector.set(0, 0);
+            }, { passive: false });
+
+            let touchLookStart = { x: 0, y: 0 };
+            let touchLookActive = false;
+            let touchLookId = null;
+
+            window.addEventListener('touchstart', (e) => {
+                if (!gameActive || player.isDead) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const touch = e.changedTouches[i];
+                    if (touch.clientX > window.innerWidth / 2) {
+                        const target = touch.target;
+                        if (target.closest('button') || target.closest('canvas') === document.getElementById('minimap-canvas')) {
+                            continue;
+                        }
+                        touchLookActive = true;
+                        touchLookStart = { x: touch.clientX, y: touch.clientY };
+                        touchLookId = touch.identifier;
+                        break;
+                    }
+                }
+            });
+
+            window.addEventListener('touchmove', (e) => {
+                if (!touchLookActive) return;
+                for (let i = 0; i < e.touches.length; i++) {
+                    const touch = e.touches[i];
+                    if (touch.identifier === touchLookId) {
+                        const dx = touch.clientX - touchLookStart.x;
+                        const dy = touch.clientY - touchLookStart.y;
+
+                        player.rotY -= dx * 0.007;
+                        player.rotX -= dy * 0.007;
+                        player.rotX = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, player.rotX));
+
+                        touchLookStart = { x: touch.clientX, y: touch.clientY };
+                        break;
+                    }
+                }
+            });
+
+            window.addEventListener('touchend', (e) => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === touchLookId) {
+                        touchLookActive = false;
+                        touchLookId = null;
+                        break;
+                    }
+                }
+            });
+
+            const btnFire = document.getElementById('btn-mobile-fire');
+            const btnJump = document.getElementById('btn-mobile-jump');
+            const btnADS = document.getElementById('btn-mobile-ads');
+            const btnReload = document.getElementById('btn-mobile-reload');
+
+            btnFire.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                mobileFiring = true;
+            });
+            btnFire.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                mobileFiring = false;
+            });
+
+            btnJump.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (player.isGrounded) {
+                    player.velocity.y = 10.0;
+                    player.isGrounded = false;
+                }
+            });
+
+            btnADS.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                mobileADS = !mobileADS;
+                toggleADS(mobileADS);
+                if (mobileADS) {
+                    btnADS.classList.add('bg-cyan-500', 'text-black');
+                    btnADS.classList.remove('bg-slate-800/80', 'text-white');
+                } else {
+                    btnADS.classList.remove('bg-cyan-500', 'text-black');
+                    btnADS.classList.add('bg-slate-800/80', 'text-white');
+                }
+            });
+
+            btnReload.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (buildMode) {
+                    cancelBuildMode();
+                } else {
+                    showToast("リロード中...");
+                    setTimeout(() => { showToast("リロード完了！"); }, 800);
+                }
+            });
+        }
+
+        // --- STREAMING_CHUNK: Initializing 3D World (Three.js) with Admin configs ---
+        let playersAlive = 15;
+        let gameActive = false;
+        let pointerLocked = false;
+
+        const inventory = [
+            { name: 'ツルハシ', type: 'pickaxe', damage: 25, buildDamage: 100, rate: 400, color: '#facc15' },
+            { name: 'アサルトライフル', type: 'ar', damage: 32, range: 120, rate: 180, ammo: 30, maxAmmo: 30, color: '#38bdf8' },
+            { name: 'ショットガン', type: 'shotgun', damage: 85, range: 15, rate: 800, ammo: 5, maxAmmo: 5, color: '#a855f7' },
+            { name: 'スナイパー', type: 'sniper', damage: 110, range: 250, rate: 1500, ammo: 1, maxAmmo: 1, color: '#e11d48' },
+            { name: 'シールドポーション', type: 'heal', shieldHeal: 50, rate: 2000, count: 2, color: '#3b82f6' }
+        ];
+
+        let buildMode = false;
+        let selectedBuildType = null; 
+        let buildPreviewMesh = null;
+        let buildItems = []; 
+        let trees = [];      
+        let chests = [];     
+        let bots = [];       
+        let particles = [];  
+
+        let storm = {
+            currentRadius: 300,
+            targetRadius: 300,
+            centerX: 0,
+            centerZ: 0,
+            shrinkSpeed: 0.15,
+            mesh: null,
+            timer: 90, 
+            shrinking: false
+        };
+
+        const keys = {};
+        let lastTimeFired = 0;
+
+        function startGame() {
+            const profile = accountsDb[activeUser];
+            
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('game-hud').classList.remove('hidden');
+            document.getElementById('game-hud').classList.add('flex');
+            
+            // Apply Perk: Chug Starter (If bought, start with 100 Shield; otherwise 50)
+            if (profile && profile.unlockedPerks.includes('shield')) {
+                player.shield = 100;
+            } else {
+                player.shield = 50;
+            }
+            updateHealthHUD();
+
+            gameActive = true; 
+            initThree();
+            
+            if (isMobile) {
+                pointerLocked = true; 
+            } else {
+                document.body.requestPointerLock();
+            }
+            
+            setInterval(updateStormTimer, 1000);
+            
+            showToast("バトルが始まった！木材を集め、安全地帯を目指して生き残れ！");
+            addKillfeedEntry("バトルバスから全員が降下しました！", "system");
+        }
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(mapSettings.skyColor); 
+            scene.fog = new THREE.FogExp2(mapSettings.fogColor, 0.005);
+
+            camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: false });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            clock = new THREE.Clock();
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+            scene.add(ambientLight);
+
+            const sunLight = new THREE.DirectionalLight(0xfffaed, 0.9);
+            sunLight.position.set(100, 200, 100);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 1024;
+            sunLight.shadow.mapSize.height = 1024;
+            sunLight.shadow.camera.near = 0.5;
+            sunLight.shadow.camera.far = 400;
+            const d = 150;
+            sunLight.shadow.camera.left = -d;
+            sunLight.shadow.camera.right = d;
+            sunLight.shadow.camera.top = d;
+            sunLight.shadow.camera.bottom = -d;
+            scene.add(sunLight);
+
+            generateTerrain();
+            generateTrees();
+            generateChests();
+            generateBuildPreview();
+            createStormMesh();
+
+            createPlayerAvatar();
+            spawnBots(mapSettings.botCount); 
+
+            window.addEventListener('resize', onWindowResize, false);
+
+            animate();
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // --- STREAMING_CHUNK: Setting up 3D Terrain & Generation logic ---
+        function generateTerrain() {
+            const groundGeo = new THREE.PlaneGeometry(mapSettings.mapSize, mapSettings.mapSize, 32, 32);
+            const posAttr = groundGeo.attributes.position;
+            const colors = [];
+            
+            const color1 = new THREE.Color(mapSettings.groundColor1);
+            const color2 = new THREE.Color(mapSettings.groundColor2);
+            const tempColor = new THREE.Color();
+            
+            for (let i = 0; i < posAttr.count; i++) {
+                const heightVariance = Math.sin(posAttr.getX(i) * 0.1) * Math.cos(posAttr.getY(i) * 0.1) * 0.3;
+                posAttr.setZ(i, heightVariance);
+                
+                // Linear interpolation color blending
+                const blend = 0.4 + Math.random() * 0.4;
+                tempColor.copy(color1).lerp(color2, blend);
+                colors.push(tempColor.r, tempColor.g, tempColor.b);
+            }
+            groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            groundGeo.computeVertexNormals();
+
+            const groundMat = new THREE.MeshStandardMaterial({
+                vertexColors: true,
+                roughness: 0.9,
+                metalness: 0.1
+            });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            const borderGeo = new THREE.BoxGeometry(mapSettings.mapSize + 4, 15, 4);
+            const borderMat = new THREE.MeshStandardMaterial({ color: 0x5a634e });
+            
+            const borderNorth = new THREE.Mesh(borderGeo, borderMat);
+            borderNorth.position.set(0, -7.4, -mapSettings.mapSize / 2);
+            scene.add(borderNorth);
+
+            const borderSouth = borderNorth.clone();
+            borderSouth.position.z = mapSettings.mapSize / 2;
+            scene.add(borderSouth);
+
+            const borderEast = new THREE.Mesh(new THREE.BoxGeometry(4, 15, mapSettings.mapSize + 4), borderMat);
+            borderEast.position.set(mapSettings.mapSize / 2, -7.4, 0);
+            scene.add(borderEast);
+
+            const borderWest = borderEast.clone();
+            borderWest.position.x = -mapSettings.mapSize / 2;
+            scene.add(borderWest);
+        }
+
+        function generateTrees() {
+            const treeTrunkGeo = new THREE.CylinderGeometry(0.4, 0.7, 6, 5);
+            const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+            const leavesGeo = new THREE.DodecahedronGeometry(2.5, 1);
+            const leavesMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
+
+            for (let i = 0; i < mapSettings.treeCount; i++) {
+                const group = new THREE.Group();
+                const tx = (Math.random() - 0.5) * (mapSettings.mapSize - 20);
+                const tz = (Math.random() - 0.5) * (mapSettings.mapSize - 20);
+
+                if (Math.sqrt(tx*tx + tz*tz) < 15) continue;
+
+                const trunk = new THREE.Mesh(treeTrunkGeo, treeTrunkMat);
+                trunk.position.y = 3;
+                trunk.castShadow = true;
+                trunk.receiveShadow = true;
+                group.add(trunk);
+
+                const leaves = new THREE.Mesh(leavesGeo, leavesMat);
+                leaves.position.y = 6.2;
+                leaves.castShadow = true;
+                group.add(leaves);
+
+                group.position.set(tx, 0, tz);
+                scene.add(group);
+
+                trees.push({
+                    mesh: group,
+                    position: new THREE.Vector3(tx, 0, tz),
+                    health: 100,
+                    radius: 2
+                });
+            }
+        }
+
+        function generateChests() {
+            const chestGeo = new THREE.BoxGeometry(1.6, 1.2, 1.1);
+            const chestMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.8 });
+
+            for (let i = 0; i < mapSettings.chestCount; i++) {
+                const cx = (Math.random() - 0.5) * (mapSettings.mapSize - 30);
+                const cz = (Math.random() - 0.5) * (mapSettings.mapSize - 30);
+
+                const chestMesh = new THREE.Mesh(chestGeo, chestMat);
+                chestMesh.position.set(cx, 0.6, cz);
+                chestMesh.castShadow = true;
+                scene.add(chestMesh);
+
+                const ringGeo = new THREE.RingGeometry(1, 1.4, 8);
+                const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.set(cx, 0.05, cz);
+                scene.add(ring);
+
+                chests.push({
+                    mesh: chestMesh,
+                    ringMesh: ring,
+                    position: new THREE.Vector3(cx, 0.6, cz),
+                    opened: false,
+                    radius: 2.5
+                });
+            }
+        }
+
+        // --- STREAMING_CHUNK: Setup Player Avatar & Custom Skins mesh ---
+        function createPlayerAvatar() {
+            const group = new THREE.Group();
+
+            const legGeo = new THREE.BoxGeometry(0.3, 0.7, 0.3);
+            const bootMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+            const leftLeg = new THREE.Mesh(legGeo, bootMat);
+            leftLeg.position.set(-0.25, 0.35, 0);
+            leftLeg.castShadow = true;
+            group.add(leftLeg);
+
+            const rightLeg = leftLeg.clone();
+            rightLeg.position.x = 0.25;
+            group.add(rightLeg);
+
+            const torsoGeo = new THREE.BoxGeometry(0.8, 1.0, 0.5);
+            const shirtMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(player.skinColor) });
+            const torso = new THREE.Mesh(torsoGeo, shirtMat);
+            torso.position.set(0, 1.2, 0);
+            torso.castShadow = true;
+            group.add(torso);
+
+            const headGeo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdbac });
+            const head = new THREE.Mesh(headGeo, skinMat);
+            head.position.set(0, 1.95, 0);
+            head.castShadow = true;
+            group.add(head);
+
+            const glassGeo = new THREE.BoxGeometry(0.52, 0.15, 0.2);
+            const glassMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.1 });
+            const visor = new THREE.Mesh(glassGeo, glassMat);
+            visor.position.set(0, 2.0, 0.2);
+            group.add(visor);
+
+            const toolGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.5);
+            const toolMat = new THREE.MeshStandardMaterial({ color: 0x475569 });
+            const tool = new THREE.Mesh(toolGeo, toolMat);
+            tool.rotation.x = Math.PI / 2;
+            tool.position.set(0.5, 1.1, 0.5);
+            tool.castShadow = true;
+            group.add(tool);
+
+            group.position.set(player.x, 0, player.z);
+            scene.add(group);
+
+            player.mesh = group;
+            player.heldTool = tool; 
+        }
+
+        function spawnBots(count) {
+            const botNames = [
+                "NoobMaster69", "DefaultSkin", "NinjaLover", "VictorySweeper", "BuildGamer",
+                "ChugJugger", "TiltedTowerFan", "JonesyClone", "SypherEnthusiast", "AuraGamer",
+                "PeelyVibes", "BushCamper", "SniperGod", "SweatyLlama", "OmegaStriker", "Calamity"
+            ];
+            
+            const botSkinColors = ["#ef4444", "#3b82f6", "#10b981", "#ec4899", "#8b5cf6", "#14b8a6", "#f43f5e"];
+
+            for (let i = 0; i < count; i++) {
+                const group = new THREE.Group();
+
+                const legGeo = new THREE.BoxGeometry(0.3, 0.7, 0.3);
+                const bootMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+                const lLeg = new THREE.Mesh(legGeo, bootMat);
+                lLeg.position.set(-0.25, 0.35, 0);
+                group.add(lLeg);
+                const rLeg = lLeg.clone();
+                rLeg.position.x = 0.25;
+                group.add(rLeg);
+
+                const botColor = botSkinColors[Math.floor(Math.random() * botSkinColors.length)];
+                const torsoGeo = new THREE.BoxGeometry(0.8, 1.0, 0.5);
+                const shirtMat = new THREE.MeshStandardMaterial({ color: botColor });
+                const torso = new THREE.Mesh(torsoGeo, shirtMat);
+                torso.position.set(0, 1.2, 0);
+                torso.castShadow = true;
+                group.add(torso);
+
+                const headGeo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+                const head = new THREE.Mesh(headGeo, new THREE.MeshStandardMaterial({ color: 0xeebe9b }));
+                head.position.set(0, 1.95, 0);
+                group.add(head);
+
+                const gunGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.2);
+                const gun = new THREE.Mesh(gunGeo, new THREE.MeshStandardMaterial({ color: 0x334155 }));
+                gun.rotation.x = Math.PI / 2;
+                gun.position.set(0.5, 1.1, 0.4);
+                group.add(gun);
+
+                const bx = (Math.random() - 0.5) * (mapSettings.mapSize - 40);
+                const bz = (Math.random() - 0.5) * (mapSettings.mapSize - 40);
+                group.position.set(bx, 0, bz);
+                scene.add(group);
+
+                bots.push({
+                    mesh: group,
+                    name: botNames[i] || `Player_${100 + i}`,
+                    color: botColor,
+                    health: 100,
+                    shield: 50,
+                    x: bx,
+                    z: bz,
+                    velocity: new THREE.Vector3(),
+                    state: 'patrol', 
+                    target: null,
+                    lastFired: 0,
+                    buildCooldown: 0,
+                    isDead: false
+                });
+            }
+            playersAlive = count + 1;
+            document.getElementById('hud-players-alive').innerText = playersAlive;
+        }
+
+        function createStormMesh() {
+            const stormGeo = new THREE.CylinderGeometry(storm.currentRadius, storm.currentRadius, 80, 48, 1, true);
+            const stormMat = new THREE.MeshBasicMaterial({
+                color: 0x9333ea,
+                transparent: true,
+                opacity: 0.35,
+                side: THREE.DoubleSide
+            });
+            storm.mesh = new THREE.Mesh(stormGeo, stormMat);
+            storm.mesh.position.set(storm.centerX, 20, storm.centerZ);
+            scene.add(storm.mesh);
+        }
+
+        function generateBuildPreview() {
+            const buildBoxGeo = new THREE.BoxGeometry(3.5, 0.2, 3.5); 
+            const previewMat = new THREE.MeshBasicMaterial({
+                color: 0x3b82f6,
+                transparent: true,
+                opacity: 0.5,
+                wireframe: true
+            });
+            buildPreviewMesh = new THREE.Group();
+            const previewMain = new THREE.Mesh(buildBoxGeo, previewMat);
+            buildPreviewMesh.add(previewMain);
+            buildPreviewMesh.visible = false;
+            scene.add(buildPreviewMesh);
+        }
+
+        // --- STREAMING_CHUNK: Setting up Shooting, Building physics and logic ---
+        function handleQuickHotkeys(e) {
+            if (!gameActive || player.isDead) return;
+
+            if (e.code === 'Digit1') selectInventorySlot(0);
+            if (e.code === 'Digit2') selectInventorySlot(1);
+            if (e.code === 'Digit3') selectInventorySlot(2);
+            if (e.code === 'Digit4') selectInventorySlot(3);
+            if (e.code === 'Digit5') selectInventorySlot(4);
+
+            if (e.code === 'KeyQ') selectBuildType('wall');
+            if (e.code === 'KeyE') selectBuildType('ramp');
+            if (e.code === 'KeyF') selectBuildType('floor');
+
+            if (e.code === 'KeyR') {
+                if (buildMode) {
+                    cancelBuildMode();
+                } else {
+                    showToast("リロード中...");
+                    setTimeout(() => { showToast("リロード完了！"); }, 800);
+                }
+            }
+        }
+
+        function selectInventorySlot(index) {
+            cancelBuildMode();
+            player.activeSlot = index;
+
+            document.querySelectorAll('.inv-slot').forEach(slot => {
+                slot.classList.remove('border-yellow-400', 'bg-yellow-600/30', 'text-white');
+                slot.classList.add('border-slate-600', 'bg-slate-800/80', 'text-gray-400');
+            });
+            const selectedElement = document.getElementById(`inv-slot-${index}`);
+            if (selectedElement) {
+                selectedElement.classList.add('border-yellow-400', 'bg-yellow-600/30', 'text-white');
+                selectedElement.classList.remove('border-slate-600', 'bg-slate-800/80', 'text-gray-400');
+            }
+
+            if (index === 0) {
+                player.heldTool.scale.set(1, 1, 1);
+                player.heldTool.material.color.setHex(0x475569);
+            } else if (index === 4) {
+                player.heldTool.scale.set(0.6, 0.6, 0.6);
+                player.heldTool.material.color.setHex(0x3b82f6);
+            } else {
+                player.heldTool.scale.set(0.5, 0.5, 1.2);
+                player.heldTool.material.color.setHex(0x1e293b);
+            }
+
+            showToast(`${inventory[index].name} を装備しました`);
+        }
+
+        function selectBuildType(type) {
+            buildMode = true;
+            selectedBuildType = type;
+            buildPreviewMesh.visible = true;
+
+            document.querySelectorAll('.build-slot').forEach(slot => {
+                slot.classList.remove('border-cyan-400', 'bg-cyan-600/40', 'text-white');
+                slot.classList.add('border-slate-600', 'bg-slate-800/80', 'text-gray-300');
+            });
+
+            const buildBtn = document.getElementById(`btn-build-${type}`);
+            if (buildBtn) {
+                buildBtn.classList.add('border-cyan-400', 'bg-cyan-600/40', 'text-white');
+                buildBtn.classList.remove('border-slate-600', 'bg-slate-800/80', 'text-gray-300');
+            }
+
+            buildPreviewMesh.clear();
+            let previewGeo;
+            if (type === 'wall') {
+                previewGeo = new THREE.BoxGeometry(4, 3, 0.35); 
+            } else if (type === 'ramp') {
+                previewGeo = new THREE.BoxGeometry(4, 0.25, 5); 
+            } else { 
+                previewGeo = new THREE.BoxGeometry(4.2, 0.25, 4.2); 
+            }
+
+            const previewMat = new THREE.MeshBasicMaterial({
+                color: 0x22d3ee,
+                transparent: true,
+                opacity: 0.5
+            });
+            const mainMesh = new THREE.Mesh(previewGeo, previewMat);
+            
+            if (type === 'ramp') {
+                mainMesh.rotation.x = -Math.PI / 6; 
+            }
+
+            buildPreviewMesh.add(mainMesh);
+            showToast(`建築モード: ${type.toUpperCase()} を選択中 (L-Clickで建築)`);
+        }
+
+        function cancelBuildMode() {
+            buildMode = false;
+            selectedBuildType = null;
+            buildPreviewMesh.visible = false;
+            document.querySelectorAll('.build-slot').forEach(slot => {
+                slot.classList.remove('border-cyan-400', 'bg-cyan-600/40', 'text-white');
+                slot.classList.add('border-slate-600', 'bg-slate-800/80', 'text-gray-300');
+            });
+        }
+
+        function toggleADS(isAiming) {
+            if (player.isDead) return;
+            const scope = document.getElementById('sniper-scope');
+            const crosshair = document.getElementById('crosshair');
+            
+            if (isAiming) {
+                camera.fov = 30; 
+                camera.updateProjectionMatrix();
+                if (player.activeSlot === 3) { 
+                    scope.classList.remove('hidden');
+                    crosshair.classList.add('hidden');
+                }
+            } else {
+                camera.fov = 70; 
+                camera.updateProjectionMatrix();
+                scope.classList.add('hidden');
+                crosshair.classList.remove('hidden');
+            }
+        }
+
+        function fireActiveWeapon() {
+            const now = Date.now();
+            const currentItem = inventory[player.activeSlot];
+            
+            if (now - lastTimeFired < currentItem.rate) return;
+            lastTimeFired = now;
+
+            if (buildMode && selectedBuildType) {
+                placeBuildElement();
+                return;
+            }
+
+            player.heldTool.rotation.x -= 0.6;
+            setTimeout(() => { player.heldTool.rotation.x += 0.6; }, 150);
+
+            if (currentItem.type === 'pickaxe') {
+                playSound('hit_pickaxe');
+                handlePickaxeHit();
+            } else if (currentItem.type === 'heal') {
+                handleDrinkingPotion();
+            } else {
+                playSound(`shoot_${currentItem.type}`);
+                spawnShootParticle();
+                handleShootingDamage(currentItem);
+            }
+        }
+
+        function placeBuildElement() {
+            if (player.wood < 10) {
+                showToast("木材が足りません！木を叩いて採集しよう！");
+                return;
+            }
+
+            player.wood -= 10;
+            document.getElementById('hud-wood-count').innerText = player.wood;
+
+            const buildPos = new THREE.Vector3();
+            buildPreviewMesh.getWorldPosition(buildPos);
+            
+            const buildRotY = player.mesh.rotation.y;
+
+            let geo;
+            if (selectedBuildType === 'wall') {
+                geo = new THREE.BoxGeometry(4, 3, 0.35);
+            } else if (selectedBuildType === 'ramp') {
+                geo = new THREE.BoxGeometry(4, 0.25, 5);
+            } else {
+                geo = new THREE.BoxGeometry(4.2, 0.25, 4.2);
+            }
+
+            const material = new THREE.MeshStandardMaterial({
+                color: 0x854d0e, 
+                roughness: 0.9,
+                bumpScale: 0.05
+            });
+
+            const buildMesh = new THREE.Mesh(geo, material);
+            buildMesh.position.copy(buildPos);
+            buildMesh.rotation.y = buildRotY;
+            
+            if (selectedBuildType === 'ramp') {
+                buildMesh.rotation.x = -Math.PI / 6;
+            }
+            buildMesh.castShadow = true;
+            buildMesh.receiveShadow = true;
+
+            scene.add(buildMesh);
+            playSound('build');
+
+            // Strong Walls Perk Configuration integration
+            const activeProfile = accountsDb[activeUser];
+            const wallMaxHealth = activeProfile && activeProfile.unlockedPerks.includes('walls') ? 300 : 150;
+
+            buildItems.push({
+                mesh: buildMesh,
+                type: selectedBuildType,
+                health: wallMaxHealth,
+                position: buildPos.clone()
+            });
+
+            createSparks(buildPos, 0x854d0e, 10);
+        }
+
+        // --- STREAMING_CHUNK: Setup Interactivity, Chests and Bot combat actions ---
+        function handlePickaxeHit() {
+            const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(player.mesh.quaternion);
+            const reach = 5;
+
+            for (let i = trees.length - 1; i >= 0; i--) {
+                const tree = trees[i];
+                const d = player.mesh.position.distanceTo(tree.position);
+                if (d < reach) {
+                    const harvestAmt = 15 + Math.floor(Math.random() * 10);
+                    player.wood += harvestAmt;
+                    document.getElementById('hud-wood-count').innerText = player.wood;
+                    
+                    showToast(`木材 +${harvestAmt} 獲得！`);
+                    createSparks(tree.position.clone().setY(2), 0x22c55e, 8);
+
+                    tree.health -= 25;
+                    if (tree.health <= 0) {
+                        scene.remove(tree.mesh);
+                        trees.splice(i, 1);
+                        addKillfeedEntry("木を切り倒しました", "system");
+                    }
+                    return; 
+                }
+            }
+
+            for (let i = chests.length - 1; i >= 0; i--) {
+                const chest = chests[i];
+                const d = player.mesh.position.distanceTo(chest.position);
+                if (d < reach && !chest.opened) {
+                    chest.opened = true;
+                    scene.remove(chest.ringMesh);
+                    chest.mesh.scale.setY(0.4);
+                    playSound('chest_open');
+
+                    const woodBonus = 50;
+                    player.wood += woodBonus;
+                    document.getElementById('hud-wood-count').innerText = player.wood;
+
+                    player.health = 100;
+                    player.shield = 100;
+                    updateHealthHUD();
+
+                    // Reward Chest V-Bucks (+100 V-Bucks!)
+                    const profile = accountsDb[activeUser];
+                    if (profile) {
+                        profile.vBucks += 100;
+                        saveSystemDb();
+                    }
+
+                    createSparks(chest.position, 0xeab308, 25);
+                    showToast(`🎁 宝箱を開けた！HP/シールドMAX！木材+50 (+100 V-Bucks!)`);
+                    addKillfeedEntry(`${player.skinName} が黄金の宝箱を開封しました。`, "loot");
+                    return;
+                }
+            }
+        }
+
+        function handleDrinkingPotion() {
+            if (player.shield >= 100) {
+                showToast("シールドは既に最大です！");
+                return;
+            }
+            playSound('heal');
+            player.shield = Math.min(100, player.shield + 50);
+            updateHealthHUD();
+            showToast("シールドポーションを服用しました (+50 Shield)");
+        }
+
+        function handleShootingDamage(weapon) {
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+
+            const botMeshes = bots.filter(b => !b.isDead).map(b => b.mesh);
+            const buildMeshes = buildItems.map(item => item.mesh);
+            const intersects = raycaster.intersectObjects([...botMeshes, ...buildMeshes], true);
+
+            if (intersects.length > 0) {
+                const hitObj = intersects[0].object;
+                const hitPoint = intersects[0].point;
+
+                createSparks(hitPoint, 0xff0000, 8);
+
+                for (let bot of bots) {
+                    if (bot.isDead) continue;
+                    let isBotHit = false;
+                    bot.mesh.traverse((child) => {
+                        if (child === hitObj) isBotHit = true;
+                    });
+
+                    if (isBotHit) {
+                        damageBot(bot, weapon.damage);
+                        return;
+                    }
+                }
+
+                for (let i = buildItems.length - 1; i >= 0; i--) {
+                    const b = buildItems[i];
+                    if (b.mesh === hitObj) {
+                        b.health -= weapon.damage;
+                        showToast(`建築ダメージ: -${weapon.damage} (残りHP: ${b.health})`);
+                        if (b.health <= 0) {
+                            scene.remove(b.mesh);
+                            buildItems.splice(i, 1);
+                        }
+                        return;
+                    }
+                }
+            }
+        }
+
+        function damageBot(bot, dmg) {
+            if (bot.isDead) return;
+
+            createSparks(bot.mesh.position.clone().setY(1.5), 0xfb923c, 15);
+            playSound('hit_pickaxe');
+
+            if (bot.shield > 0) {
+                bot.shield -= dmg;
+                if (bot.shield < 0) {
+                    bot.health += bot.shield; 
+                    bot.shield = 0;
+                }
+            } else {
+                bot.health -= dmg;
+            }
+
+            bot.state = 'chase';
+            bot.target = player;
+
+            if (bot.health <= 0) {
+                bot.isDead = true;
+                scene.remove(bot.mesh);
+                
+                playersAlive--;
+                player.kills++;
+                document.getElementById('hud-players-alive').innerText = playersAlive;
+                document.getElementById('hud-kill-count').innerText = player.kills;
+
+                // Reward Bot Elimination V-Bucks (+200 V-Bucks!)
+                const profile = accountsDb[activeUser];
+                if (profile) {
+                    profile.vBucks += 200;
+                    saveSystemDb();
+                }
+
+                addKillfeedEntry(`${player.skinName} が ${bot.name} を撃破しました！`, "elimination");
+                playSound('victory');
+                showToast(`🎯 撃破！ ${bot.name} を倒した！ (+200 V-Bucks!)`);
+
+                checkVictoryCondition();
+            } else {
+                showToast(`HIT! ${bot.name} に ${dmg} ダメージを与えた！`);
+            }
+        }
+
+        function updateBots(delta) {
+            const now = Date.now();
+            
+            for (let bot of bots) {
+                if (bot.isDead) continue;
+
+                const botDistFromCenter = Math.sqrt(
+                    Math.pow(bot.mesh.position.x - storm.centerX, 2) + 
+                    Math.pow(bot.mesh.position.z - storm.centerZ, 2)
+                );
+                if (botDistFromCenter > storm.currentRadius) {
+                    bot.health -= delta * 3.5; 
+                    if (bot.health <= 0) {
+                        bot.isDead = true;
+                        scene.remove(bot.mesh);
+                        playersAlive--;
+                        document.getElementById('hud-players-alive').innerText = playersAlive;
+                        addKillfeedEntry(`${bot.name} はストームに飲み込まれた。`, "storm");
+                        checkVictoryCondition();
+                        continue;
+                    }
+                }
+
+                // AI Targeting: Target player or another bot closest to them
+                let target = null;
+                let minDist = 45; 
+
+                if (!player.isDead) {
+                    const distToPlayer = bot.mesh.position.distanceTo(player.mesh.position);
+                    if (distToPlayer < minDist) {
+                        minDist = distToPlayer;
+                        target = player;
+                        target.isPlayer = true;
+                    }
+                }
+
+                // Scan alternative bot enemies to target instead of only targeting player
+                for (let other of bots) {
+                    if (other === bot || other.isDead) continue;
+                    const distToOther = bot.mesh.position.distanceTo(other.mesh.position);
+                    if (distToOther < minDist) {
+                        minDist = distToOther;
+                        target = other;
+                        target.isPlayer = false;
+                    }
+                }
+
+                if (target) {
+                    bot.state = 'chase';
+                    bot.target = target;
+                } else {
+                    bot.state = 'patrol';
+                    bot.target = null;
+                }
+
+                if (bot.state === 'chase' && bot.target) {
+                    const targetPos = bot.target.isPlayer ? player.mesh.position : bot.target.mesh.position;
+
+                    const angle = Math.atan2(targetPos.x - bot.mesh.position.x, targetPos.z - bot.mesh.position.z);
+                    bot.mesh.rotation.y = angle;
+
+                    if (minDist > 4.0) {
+                        const dir = new THREE.Vector3().subVectors(targetPos, bot.mesh.position).normalize();
+                        bot.mesh.position.addScaledVector(dir, delta * 3.8);
+                    }
+
+                    if (now - bot.lastFired > 1200) {
+                        bot.lastFired = now;
+                        botFireAtTarget(bot, bot.target);
+                    }
+
+                    if (now - bot.buildCooldown > 4500 && Math.random() < 0.4) {
+                        bot.buildCooldown = now;
+                        botPlaceWall(bot);
+                    }
+                } else {
+                    const wanderDir = new THREE.Vector3(
+                        storm.centerX - bot.mesh.position.x,
+                        0,
+                        storm.centerZ - bot.mesh.position.z
+                    ).normalize();
+                    bot.mesh.position.addScaledVector(wanderDir, delta * 2.0);
+                    bot.mesh.rotation.y += (Math.random() - 0.5) * 0.1;
+                }
+            }
+        }
+
+        // --- STREAMING_CHUNK: Setup Bot shooting tracer rendering ---
+        function botFireAtTarget(bot, target) {
+            const botPos = bot.mesh.position.clone().setY(1.3);
+            const targetPos = (target.isPlayer ? player.mesh.position : target.mesh.position).clone().setY(1.2);
+
+            const tracerGeo = new THREE.BufferGeometry().setFromPoints([botPos, targetPos]);
+            const tracerMat = new THREE.LineBasicMaterial({ color: 0xef4444 });
+            const tracer = new THREE.Line(tracerGeo, tracerMat);
+            scene.add(tracer);
+
+            setTimeout(() => { scene.remove(tracer); }, 80);
+
+            if (target.isPlayer) {
+                const isMoving = player.velocity.lengthSq() > 0.1;
+                const hitChance = isMoving ? 0.30 : 0.50;
+
+                if (Math.random() < hitChance) {
+                    playSound('hurt');
+                    const dmg = 12 + Math.floor(Math.random() * 8);
+                    
+                    if (player.shield > 0) {
+                        player.shield -= dmg;
+                        if (player.shield < 0) {
+                            player.health += player.shield;
+                            player.shield = 0;
+                        }
+                    } else {
+                        player.health -= dmg;
+                    }
+
+                    updateHealthHUD();
+                    createSparks(player.mesh.position.clone().setY(1.5), 0xef4444, 12);
+                    showToast(`${bot.name} に狙い撃ちされた！ -${dmg}`);
+
+                    if (player.health <= 0 && !player.isDead) {
+                        player.isDead = true;
+                        handleGameOver(bot.name);
+                    }
+                }
+            } else {
+                const hitChance = 0.40; 
+
+                if (Math.random() < hitChance) {
+                    const dmg = 15 + Math.floor(Math.random() * 10);
+                    botDamageBot(bot, target, dmg);
+                }
+            }
+        }
+
+        function botDamageBot(shooter, victim, dmg) {
+            if (victim.isDead) return;
+
+            createSparks(victim.mesh.position.clone().setY(1.5), 0xfb923c, 10);
+
+            if (victim.shield > 0) {
+                victim.shield -= dmg;
+                if (victim.shield < 0) {
+                    victim.health += victim.shield;
+                    victim.shield = 0;
+                }
+            } else {
+                victim.health -= dmg;
+            }
+
+            if (victim.health <= 0) {
+                victim.isDead = true;
+                scene.remove(victim.mesh);
+                playersAlive--;
+                document.getElementById('hud-players-alive').innerText = playersAlive;
+                addKillfeedEntry(`${shooter.name} が ${victim.name} を撃破しました！`, "elimination");
+                checkVictoryCondition();
+            }
+        }
+
+        function botPlaceWall(bot) {
+            const geo = new THREE.BoxGeometry(3.5, 2.5, 0.35);
+            const mat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.9 });
+            const wall = new THREE.Mesh(geo, mat);
+
+            const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(bot.mesh.quaternion);
+            const wallPos = bot.mesh.position.clone().addScaledVector(forward, 2.2).setY(1.25);
+            
+            wall.position.copy(wallPos);
+            wall.rotation.y = bot.mesh.rotation.y;
+            scene.add(wall);
+
+            buildItems.push({
+                mesh: wall,
+                type: 'wall',
+                health: 120,
+                position: wallPos.clone()
+            });
+
+            createSparks(wallPos, 0x7c2d12, 12);
+        }
+
+        // --- STREAMING_CHUNK: Environment storms, physics loop and particles ---
+        function updateStormTimer() {
+            if (!gameActive || player.isDead) return;
+
+            storm.timer--;
+            if (storm.timer <= 0) {
+                storm.shrinking = true;
+                storm.timer = 60; 
+                storm.targetRadius = Math.max(15, storm.currentRadius - 30);
+                
+                const angle = Math.random() * Math.PI * 2;
+                const d = Math.random() * (storm.currentRadius / 2);
+                storm.centerX += Math.cos(angle) * d;
+                storm.centerZ += Math.sin(angle) * d;
+
+                showToast("⚠️ ストーム（嵐）の縮小が始まりました！マップ端から退避してください！");
+                addKillfeedEntry("ストーム円が縮小しています！", "storm");
+            }
+
+            const mins = Math.floor(storm.timer / 60);
+            const secs = storm.timer % 60;
+            document.getElementById('storm-timer').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function updateStormVisuals(delta) {
+            if (storm.shrinking) {
+                if (storm.currentRadius > storm.targetRadius) {
+                    storm.currentRadius -= mapSettings.stormSpeed;
+                    
+                    scene.remove(storm.mesh);
+                    createStormMesh();
+                } else {
+                    storm.shrinking = false;
+                }
+            }
+
+            const distFromCenter = Math.sqrt(
+                Math.pow(player.mesh.position.x - storm.centerX, 2) + 
+                Math.pow(player.mesh.position.z - storm.centerZ, 2)
+            );
+
+            if (distFromCenter > storm.currentRadius) {
+                player.health -= delta * 5.0; 
+                updateHealthHUD();
+                
+                createSparks(player.mesh.position.clone().setY(1.5), 0xa855f7, 5);
+                showToast("⚡ ストームの中にいます！安全地帯へ逃げてください！", true);
+                playSound('hurt');
+
+                if (player.health <= 0 && !player.isDead) {
+                    player.isDead = true;
+                    handleGameOver("ストーム");
+                }
+            }
+        }
+
+        function updatePlayerPhysics(delta) {
+            if (player.isDead) return;
+
+            const speed = 12.0;
+            const moveVector = new THREE.Vector3();
+
+            if (isMobile && mobileMoveVector.lengthSq() > 0.01) {
+                moveVector.z = -mobileMoveVector.y;
+                moveVector.x = -mobileMoveVector.x;
+            } else {
+                if (keys['KeyW']) moveVector.z += 1;
+                if (keys['KeyS']) moveVector.z -= 1;
+                if (keys['KeyA']) moveVector.x += 1;
+                if (keys['KeyD']) moveVector.x -= 1;
+            }
+
+            moveVector.normalize();
+
+            const yaw = player.rotY;
+            const xDir = moveVector.x * Math.cos(yaw) + moveVector.z * Math.sin(yaw);
+            const zDir = -moveVector.x * Math.sin(yaw) + moveVector.z * Math.cos(yaw);
+
+            player.velocity.x = xDir * speed;
+            player.velocity.z = zDir * speed;
+
+            if (!player.isGrounded) {
+                player.velocity.y -= 25.0 * delta; 
+            }
+
+            if (keys['Space'] && player.isGrounded) {
+                player.velocity.y = 10.0;
+                player.isGrounded = false;
+            }
+
+            player.mesh.position.x += player.velocity.x * delta;
+            player.mesh.position.y += player.velocity.y * delta;
+            player.mesh.position.z += player.velocity.z * delta;
+
+            const bound = mapSettings.mapSize / 2 - 2;
+            player.mesh.position.x = Math.max(-bound, Math.min(bound, player.mesh.position.x));
+            player.mesh.position.z = Math.max(-bound, Math.min(bound, player.mesh.position.z));
+
+            let standingHeight = 0;
+            let onStructure = false;
+
+            for (let b of buildItems) {
+                const dx = Math.abs(player.mesh.position.x - b.position.x);
+                const dz = Math.abs(player.mesh.position.z - b.position.z);
+                
+                if (b.type === 'floor' && dx < 2.1 && dz < 2.1) {
+                    const dy = player.mesh.position.y - b.position.y;
+                    if (dy >= 0 && dy < 1.0 && player.velocity.y <= 0) {
+                        standingHeight = b.position.y + 0.1;
+                        onStructure = true;
+                    }
+                } else if (b.type === 'ramp' && dx < 2.1 && dz < 2.6) {
+                    const relativeZ = player.mesh.position.z - b.position.z;
+                    const stairHeight = b.position.y + (relativeZ * 0.4);
+                    const dy = player.mesh.position.y - stairHeight;
+                    
+                    if (dy >= -0.2 && dy < 1.2 && player.velocity.y <= 0) {
+                        standingHeight = Math.max(0, stairHeight + 0.1);
+                        onStructure = true;
+                    }
+                }
+            }
+
+            if (player.mesh.position.y <= standingHeight) {
+                player.mesh.position.y = standingHeight;
+                player.velocity.y = 0;
+                player.isGrounded = true;
+            } else if (!onStructure && player.mesh.position.y > 0) {
+                player.isGrounded = false;
+            }
+
+            player.mesh.rotation.y = player.rotY;
+
+            if (buildMode && buildPreviewMesh.visible) {
+                const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(player.mesh.quaternion);
+                const targetPos = player.mesh.position.clone().addScaledVector(forward, 4.0);
+                
+                const snapX = Math.round(targetPos.x / 4.0) * 4.0;
+                const snapZ = Math.round(targetPos.z / 4.0) * 4.0;
+                let snapY = Math.round(targetPos.y / 3.0) * 3.0;
+
+                if (selectedBuildType === 'wall') {
+                    snapY += 1.3;
+                } else if (selectedBuildType === 'floor') {
+                    snapY += 0.15;
+                } else {
+                    snapY += 0.8;
+                }
+
+                buildPreviewMesh.position.set(snapX, snapY, snapZ);
+                buildPreviewMesh.rotation.y = player.rotY;
+            }
+        }
+
+        // --- STREAMING_CHUNK: Canvas Minimaps & Sparks ---
+        function createSparks(position, color, count) {
+            const pGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+            const pMat = new THREE.MeshBasicMaterial({ color: color });
+
+            for (let i = 0; i < count; i++) {
+                const p = new THREE.Mesh(pGeo, pMat);
+                p.position.copy(position);
+                
+                scene.add(p);
+                
+                particles.push({
+                    mesh: p,
+                    velocity: new THREE.Vector3(
+                        (Math.random() - 0.5) * 6,
+                        Math.random() * 8,
+                        (Math.random() - 0.5) * 6
+                    ),
+                    life: 1.0 
+                });
+            }
+        }
+
+        function spawnShootParticle() {
+            const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(player.mesh.quaternion);
+            const muzzlePos = player.mesh.position.clone().addScaledVector(forward, 1.5).setY(1.3);
+            createSparks(muzzlePos, 0xfacc15, 6);
+        }
+
+        function updateParticles(delta) {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= delta;
+                
+                p.velocity.y -= 9.8 * delta;
+                p.mesh.position.addScaledVector(p.velocity, delta);
+
+                if (p.life <= 0) {
+                    scene.remove(p.mesh);
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawMinimap() {
+            const canvas = document.getElementById('minimap-canvas');
+            const ctx = canvas.getContext('2d');
+            const size = canvas.width;
+            
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, size, size);
+
+            const halfMap = mapSettings.mapSize / 2;
+            const toCanvas = (val) => {
+                return ((val + halfMap) / mapSettings.mapSize) * size;
+            };
+
+            const sX = toCanvas(storm.centerX);
+            const sZ = toCanvas(storm.centerZ);
+            const sRad = (storm.currentRadius / mapSettings.mapSize) * size;
+
+            ctx.strokeStyle = '#a855f7';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(sX, sZ, sRad, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ef4444';
+            for (let bot of bots) {
+                if (bot.isDead) continue;
+                const bx = toCanvas(bot.mesh.position.x);
+                const bz = toCanvas(bot.mesh.position.z);
+                ctx.beginPath();
+                ctx.arc(bx, bz, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const px = toCanvas(player.mesh.position.x);
+            const pz = toCanvas(player.mesh.position.z);
+            ctx.fillStyle = '#eab308';
+            ctx.beginPath();
+            ctx.arc(px, pz, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(px, pz);
+            ctx.lineTo(px + Math.sin(player.rotY) * 12, pz + Math.cos(player.rotY) * 12);
+            ctx.stroke();
+        }
+
+        function updateHealthHUD() {
+            player.health = Math.max(0, player.health);
+            player.shield = Math.max(0, player.shield);
+
+            document.getElementById('hud-health-val').innerText = `${Math.ceil(player.health)} / 100`;
+            document.getElementById('hud-shield-val').innerText = `${Math.ceil(player.shield)} / 100`;
+
+            document.getElementById('hud-health-bar').style.width = `${player.health}%`;
+            document.getElementById('hud-shield-bar').style.width = `${player.shield}%`;
+        }
+
+        function showToast(text, urgent = false) {
+            const toast = document.getElementById('game-toast');
+            const toastText = document.getElementById('game-toast-text');
+            
+            toastText.innerText = text;
+            toast.classList.remove('hidden');
+
+            if (urgent) {
+                toast.classList.add('border-red-500', 'text-red-400');
+                toast.classList.remove('border-yellow-500/50', 'text-yellow-400');
+            } else {
+                toast.classList.remove('border-red-500', 'text-red-400');
+                toast.classList.add('border-yellow-500/50', 'text-yellow-400');
+            }
+
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3500);
+        }
+
+        function addKillfeedEntry(message, type) {
+            const feed = document.getElementById('killfeed-container');
+            const row = document.createElement('div');
+            
+            let colorClass = "text-white bg-black/40";
+            if (type === 'elimination') colorClass = "text-yellow-400 bg-yellow-950/40 border-l-2 border-yellow-500";
+            if (type === 'system') colorClass = "text-cyan-400 bg-cyan-950/40";
+            if (type === 'storm') colorClass = "text-purple-300 bg-purple-950/40";
+            if (type === 'loot') colorClass = "text-emerald-400 bg-emerald-950/40";
+
+            row.className = `${colorClass} px-3 py-1 rounded-md shadow-sm font-medium tracking-wide transition-all transform translate-y-2 animate-fade-in-up`;
+            row.innerHTML = message;
+
+            feed.appendChild(row);
+
+            while (feed.childElementCount > 5) {
+                feed.removeChild(feed.firstChild);
+            }
+        }
+
+        // --- STREAMING_CHUNK: Match Terminations & Victory royale history integrations ---
+        function checkVictoryCondition() {
+            if (playersAlive <= 1 && !player.isDead) {
+                gameActive = false;
+                document.exitPointerLock();
+
+                // Save dynamic match statistics
+                recordMatchResult(1, player.kills, 1000);
+
+                document.getElementById('victory-screen').classList.remove('hidden');
+                document.getElementById('victory-screen').classList.add('flex');
+                playSound('victory');
+            }
+        }
+
+        function handleGameOver(killer) {
+            gameActive = false;
+            document.exitPointerLock();
+            
+            const rank = playersAlive;
+            document.getElementById('gameover-rank').innerText = `順位: #${rank} / ${mapSettings.botCount + 1}`;
+            
+            // Calculate dynamic consolation V-Bucks reward (100 V-bucks base + 50 per kill)
+            const earnedConsolation = 100 + (player.kills * 50);
+            recordMatchResult(rank, player.kills, earnedConsolation);
+
+            if (killer === 'ストーム') {
+                document.getElementById('gameover-details').innerText = `ストームから逃れられず倒れました。 (+${earnedConsolation} V-Bucks獲得)`;
+            } else {
+                document.getElementById('gameover-details').innerText = `${killer} に倒されました。 (+${earnedConsolation} V-Bucks獲得)`;
+            }
+
+            document.getElementById('gameover-screen').classList.remove('hidden');
+            document.getElementById('gameover-screen').classList.add('flex');
+        }
+
+        function recordMatchResult(rank, kills, gainedVbucks) {
+            const profile = accountsDb[activeUser];
+            if (!profile) return;
+
+            // Formulate timestamp
+            const d = new Date();
+            const dateStr = `${d.getFullYear()}/${(d.getMonth()+1).toString().padStart(2, '0')}/${d.getDate().toString().padStart(2, '0')}`;
+
+            // Push match record
+            profile.history.push({
+                date: dateStr,
+                rank: rank,
+                kills: kills,
+                vbucks: gainedVbucks
+            });
+
+            // Adjust balance
+            profile.vBucks += gainedVbucks;
+
+            // Save accounts system
+            saveSystemDb();
+        }
+
+        function cleanupThree() {
+            gameActive = false;
+            
+            if (renderer) {
+                renderer.dispose();
+                const container = document.getElementById('canvas-container');
+                container.innerHTML = ''; // Canvas要素を空にする
+            }
+
+            // 各種ゲームアセットの参照をクリーンアップ
+            buildItems = [];
+            trees = [];
+            chests = [];
+            bots = [];
+            particles = [];
+
+            // プレイヤー基本状態を標準リセット
+            player.health = 100;
+            player.shield = 50;
+            player.wood = 120;
+            player.velocity.set(0, 0, 0);
+            player.isGrounded = true;
+            player.activeSlot = 0;
+            player.kills = 0;
+            player.isDead = false;
+
+            // カウンター等HUD表示のリセット
+            playersAlive = mapSettings.botCount + 1;
+            storm.currentRadius = 300;
+            storm.targetRadius = 300;
+            storm.centerX = 0;
+            storm.centerZ = 0;
+            storm.timer = 90;
+            storm.shrinking = false;
+
+            // キルフィードコンテナの中身を初期化
+            const feed = document.getElementById('killfeed-container');
+            if (feed) feed.innerHTML = '';
+        }
+
+        function resetGame() {
+            cleanupThree();
+
+            // すべてのオーバーレイ・HUDパネルを一度隠す
+            document.getElementById('game-hud').classList.add('hidden');
+            document.getElementById('game-hud').classList.remove('flex');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.remove('flex');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.remove('flex');
+            document.getElementById('pointerlock-screen').classList.add('hidden');
+            document.getElementById('pointerlock-screen').classList.remove('flex');
+
+            // ロビー画面へ戻り、最新のアカウントデータ（V-Bucksなど）を反映
+            enterLobby();
+        }
+
+        function animate() {
+            if (!gameActive) return;
+
+            requestAnimationFrame(animate);
+
+            const delta = clock.getDelta();
+
+            if (isMobile && mobileFiring) {
+                fireActiveWeapon();
+            }
+
+            updatePlayerPhysics(delta);
+            updateBots(delta);
+            updateStormVisuals(delta);
+            updateParticles(delta);
+
+            const targetCamDistance = 6.5;
+            const targetCamHeight = 2.4;
+
+            const theta = player.rotY + Math.PI; 
+            const phi = player.rotX;
+
+            const camOffset = new THREE.Vector3(
+                targetCamDistance * Math.sin(theta) * Math.cos(phi),
+                targetCamDistance * Math.sin(phi) + targetCamHeight,
+                targetCamDistance * Math.cos(theta) * Math.cos(phi)
+            );
+
+            camera.position.copy(player.mesh.position).add(camOffset);
+            
+            const lookTarget = player.mesh.position.clone().setY(1.8);
+            camera.lookAt(lookTarget);
+
+            drawMinimap();
+
+            renderer.render(scene, camera);
+        }
+    </script>
+<script>
+    class UltimateVehicleController {
+        constructor() {
+            this.prevButtons = {};
+            this.activeKeys = {};
+            this.currentWeaponSlot = 1;
+            this.maxWeaponSlots = 5;
+            
+            // 車の長押し判定用
+            this.yButtonHoldStart = 0;
+            this.isVehicleTriggered = false;
+
+            this.createControlGuideUI();
+        }
+
+        update() {
+            const gamepads = navigator.getGamepads();
+            let gp = null;
+            for (let i = 0; i < gamepads.length; i++) {
+                if (gamepads[i]) { gp = gamepads[i]; break; }
+            }
+            if (!gp) return;
+
+            // --- 1. 左スティック ➔ 移動 (W, A, S, D) ---
+            const lx = gp.axes[0] || 0;
+            const ly = gp.axes[1] || 0;
+            
+            this.setKey('KeyW', ly < -0.25);
+            this.setKey('KeyS', ly > 0.25);
+            this.setKey('KeyA', lx < -0.25);
+            this.setKey('KeyD', lx > 0.25);
+
+            // --- 2. 右スティック ➔ カメラ・視点旋回 ---
+            const rx = gp.axes[2] || 0;
+            if (Math.abs(rx) > 0.15) {
+                if (typeof player !== 'undefined' && typeof player.rotY !== 'undefined') {
+                    player.rotY -= rx * 0.05;
+                } else if (typeof yaw !== 'undefined') {
+                    yaw -= rx * 0.05;
+                }
+            }
+
+            // --- 3. ボタン操作の判定 ---
+            const isPressed = (idx) => gp.buttons[idx] && gp.buttons[idx].pressed;
+            const isJustPressed = (idx) => {
+                const p = isPressed(idx);
+                const w = this.prevButtons[idx] || false;
+                this.prevButtons[idx] = p;
+                return p && !w;
+            };
+
+            const aBtn = isPressed(0) || isPressed(1); // Aボタン
+
+            // --- 4. 建築の操作 (Aボタン ＋ 各種ボタン) ---
+            if (aBtn) {
+                if (isJustPressed(6)) {
+                    this.triggerAction('stair', ['KeyC', 'Digit3', 'KeyQ'], ['stairBtn', 'buildStair']);
+                }
+                if (isJustPressed(7)) {
+                    this.triggerAction('wall', ['KeyV', 'Digit1', 'KeyE'], ['wallBtn', 'buildWall']);
+                }
+                if (isJustPressed(5)) {
+                    this.triggerAction('floor', ['KeyB', 'Digit2', 'KeyX'], ['floorBtn', 'buildFloor']);
+                }
+            } else {
+                if (isPressed(7)) {
+                    if (typeof mobileFire === 'function') mobileFire();
+                    else if (typeof shoot === 'function') shoot();
+                    else window.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+                }
+                if (isJustPressed(5)) {
+                    this.shiftWeapon(1);
+                }
+            }
+
+            if (isJustPressed(4)) {
+                this.shiftWeapon(-1);
+            }
+
+            // --- 5. 車に乗る機能 (Yボタン：ボタン3 の完全長押し判定) ---
+            const yBtnIdx = 3; 
+            if (isPressed(yBtnIdx)) {
+                if (this.yButtonHoldStart === 0) {
+                    this.yButtonHoldStart = Date.now();
+                    this.isVehicleTriggered = false;
+                } else if (!this.isVehicleTriggered && (Date.now() - this.yButtonHoldStart >= 350)) {
+                    // 0.35秒以上押し続けたら発動
+                    this.toggleVehicle();
+                    this.isVehicleTriggered = true;
+                }
+            } else {
+                this.yButtonHoldStart = 0;
+                this.isVehicleTriggered = false;
+            }
+        }
+
+        shiftWeapon(direction) {
+            this.currentWeaponSlot += direction;
+            if (this.currentWeaponSlot > this.maxWeaponSlots) {
+                this.currentWeaponSlot = 1;
+            } else if (this.currentWeaponSlot < 1) {
+                this.currentWeaponSlot = this.maxWeaponSlots;
+            }
+
+            if (typeof selectWeapon === 'function') {
+                selectWeapon(this.currentWeaponSlot);
+            } else if (typeof switchWeapon === 'function') {
+                switchWeapon(this.currentWeaponSlot);
+            } else {
+                this.keyPulse('Digit' + this.currentWeaponSlot);
+            }
+        }
+
+        triggerAction(modeName, keyCodes, btnIds) {
+            let executed = false;
+            for (let id of btnIds) {
+                const el = document.getElementById(id);
+                if (el) { el.click(); executed = true; break; }
+            }
+            if (!executed && typeof selectBuild === 'function') {
+                selectBuild(modeName);
+                executed = true;
+            }
+            if (!executed) {
+                for (let code of keyCodes) {
+                    this.keyPulse(code);
+                }
+            }
+        }
+
+        // 車に乗る・降りるアクション（常時乗車判定用に関数と全イベントを連続連打）
+        toggleVehicle() {
+            // グローバル関数を全チェックして実行
+            ['enterVehicle', 'toggleCar', 'mountVehicle', 'getInCar', 'carEnter', 'interact'].forEach(fnName => {
+                if (typeof window[fnName] === 'function') {
+                    try { window[fnName](); } catch(e) {}
+                }
+            });
+
+            // 乗車・インタラクト系のUIボタンを総当たりクリック
+            ['carBtn', 'enterCar', 'vehicleBtn', 'driveBtn', 'interactBtn', 'actionBtn'].forEach(btnId => {
+                const el = document.getElementById(btnId);
+                if (el) el.click();
+            });
+
+            // キーボードイベントを確実に押しっぱなし＆離すシーケンスで送信
+            const carKeys = ['KeyF', 'KeyE', 'KeyG', 'Enter', 'Space', 'KeyF'];
+            carKeys.forEach(code => {
+                window.dispatchEvent(new KeyboardEvent('keydown', { code: code, bubbles: true }));
+                document.dispatchEvent(new KeyboardEvent('keydown', { code: code, bubbles: true }));
+                setTimeout(() => {
+                    window.dispatchEvent(new KeyboardEvent('keyup', { code: code, bubbles: true }));
+                    document.dispatchEvent(new KeyboardEvent('keyup', { code: code, bubbles: true }));
+                }, 50);
+            });
+
+            console.log("🚗 車乗車アクションを実行しました！");
+        }
+
+        setKey(code, isDown) {
+            if (this.activeKeys[code] !== isDown) {
+                this.activeKeys[code] = isDown;
+                const type = isDown ? 'keydown' : 'keyup';
+                window.dispatchEvent(new KeyboardEvent(type, { code: code, bubbles: true }));
+                document.dispatchEvent(new KeyboardEvent(type, { code: code, bubbles: true }));
+            }
+        }
+
+        keyPulse(code) {
+            window.dispatchEvent(new KeyboardEvent('keydown', { code: code, bubbles: true }));
+            window.dispatchEvent(new KeyboardEvent('keyup', { code: code, bubbles: true }));
+        }
+
+        createControlGuideUI() {
+            if (document.getElementById('controller-guide-panel')) return;
+
+            const guideDiv = document.createElement('div');
+            guideDiv.id = 'controller-guide-panel';
+            guideDiv.innerHTML = `
+                <div style="position: fixed; top: 15px; right: 15px; background: rgba(0, 0, 0, 0.85); color: #fff; padding: 15px; border-radius: 10px; font-family: sans-serif; font-size: 13px; z-index: 99999; box-shadow: 0 4px 15px rgba(0,0,0,0.5); max-width: 260px; line-height: 1.5; border: 2px solid #ffcc00;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid #444; padding-bottom: 5px;">
+                        <strong style="color: #ffcc00; font-size: 14px;">🎮 コントローラー操作ガイド</strong>
+                        <button onclick="document.getElementById('controller-guide-panel').style.display='none'" style="background:none; border:none; color:#aaa; cursor:pointer; font-size:14px;">✕</button>
+                    </div>
+                    <ul style="margin: 0; padding-left: 15px; list-style-type: disc;">
+                        <li><b>移動:</b> 左スティック</li>
+                        <li><b>視点/カメラ:</b> 右スティック</li>
+                        <li><b>武器次へ:</b> <b>Rボタン</b> (1個ずつズレる)</li>
+                        <li><b>武器前へ:</b> <b>Lボタン</b> (1個戻る)</li>
+                        <li><b>射撃:</b> ZRボタン</li>
+                        <li><b>床建築:</b> <b>Aボタン ＋ R</b></li>
+                        <li><b>壁建築:</b> <b>Aボタン ＋ ZR</b></li>
+                        <li><b>階段建築:</b> <b>Aボタン ＋ ZL</b></li>
+                        <li><b>車に乗る/降りる:</b> <b>Yボタン長押し</b></li>
+                    </ul>
+                    <div style="margin-top: 8px; font-size: 11px; color: #aaa; text-align: center;">(※[×]ボタンでこのガイドを閉じられます)</div>
+                </div>
+            `;
+            document.body.appendChild(guideDiv);
+        }
+    }
+
+    const ultimateVehicleCtrl = new UltimateVehicleController();
+    function ultimateVehicleLoop() {
+        ultimateVehicleCtrl.update();
+        requestAnimationFrame(ultimateVehicleLoop);
+    }
+    requestAnimationFrame(ultimateVehicleLoop);
+</script> 
+</body>
+</html>
